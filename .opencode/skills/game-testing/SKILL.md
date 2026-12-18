@@ -1,6 +1,6 @@
 ---
 name: game-testing
-description: Test a Phaser 3 and TypeScript tower defense game through unit tests, gameplay-system tests, browser automation, and responsive mobile testing. Use when implementing features, fixing bugs, validating gameplay, or checking regressions.
+description: Test a Phaser 4 and TypeScript tower defense game through unit tests, gameplay-system tests, browser automation, and responsive mobile testing. Use when implementing features, fixing bugs, validating gameplay, or checking regressions.
 ---
 
 # Game Testing
@@ -16,7 +16,7 @@ The project uses:
 - TypeScript for game code.
 - Vitest for unit and integration tests.
 - Playwright for browser-level and end-to-end tests.
-- Phaser 3 for rendering and gameplay.
+- Phaser 4 for rendering and gameplay.
 
 Use the testing tools already configured in the project. Do not replace or reconfigure the test stack without a clear reason.
 

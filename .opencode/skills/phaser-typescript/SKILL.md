@@ -49,7 +49,7 @@ Official references:
 
 Do not invent Phaser methods, properties, event names, or configuration options.
 
-Avoid copying outdated Phaser 2 or Phaser 3 examples that do not match the installed version.
+Avoid copying outdated Phaser 2 or Phaser 4 examples that do not match the installed version.
 
 Prefer Phaser's built-in capabilities over custom implementations when appropriate.
 

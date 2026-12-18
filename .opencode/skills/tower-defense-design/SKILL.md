@@ -1,6 +1,6 @@
 ---
 name: tower-defense-design
-description: Defines gameplay design principles, mechanics, balancing, progression, tower behaviors, enemy archetypes, wave generation, upgrades, and difficulty for a retro pixel-art tower defense game built with Phaser 3 and TypeScript. Use when designing or implementing gameplay features, balancing game data, creating towers or enemies, designing waves, or modifying progression systems.
+description: Defines gameplay design principles, mechanics, balancing, progression, tower behaviors, enemy archetypes, wave generation, upgrades, and difficulty for a retro pixel-art tower defense game built with Phaser 4 and TypeScript. Use when designing or implementing gameplay features, balancing game data, creating towers or enemies, designing waves, or modifying progression systems.
 ---
 
 # Tower Defense Game Design Skill

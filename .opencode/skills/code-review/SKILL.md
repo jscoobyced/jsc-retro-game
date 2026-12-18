@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review TypeScript, Phaser 3, and browser-game code for correctness, architecture, gameplay bugs, performance, mobile compatibility, security, and maintainability. Use after implementing features, fixing bugs, refactoring, or before considering work complete.
+description: Review TypeScript, Phaser 4, and browser-game code for correctness, architecture, gameplay bugs, performance, mobile compatibility, security, and maintainability. Use after implementing features, fixing bugs, refactoring, or before considering work complete.
 ---
 
 # Code Review
@@ -12,7 +12,7 @@ Review changes to the retro pixel-art tower defense game and identify problems b
 The project uses:
 
 - TypeScript.
-- Phaser 3.
+- Phaser 4.
 - Vite.
 - Vitest.
 - Playwright.

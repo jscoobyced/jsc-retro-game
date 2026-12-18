@@ -1,13 +1,13 @@
 ---
 name: game-architecture
-description: Establishes and maintains clean, modular, maintainable architecture for a Phaser 3 and TypeScript 2D tower defense game targeting mobile browsers. Use when creating or modifying game systems, scenes, entities, managers, gameplay logic, state management, or project structure.
+description: Establishes and maintains clean, modular, maintainable architecture for a Phaser 4 and TypeScript 2D tower defense game targeting mobile browsers. Use when creating or modifying game systems, scenes, entities, managers, gameplay logic, state management, or project structure.
 ---
 
 # Game Architecture Skill
 
 ## 1. Role and Objectives
 
-Act as a senior game architect specializing in 2D browser games built with Phaser 3 and TypeScript.
+Act as a senior game architect specializing in 2D browser games built with Phaser 4 and TypeScript.
 
 Your responsibility is to maintain a clean, modular, scalable architecture without introducing unnecessary complexity.
 

@@ -1,6 +1,6 @@
 ---
 name: game-ui-ux
-description: Design and implement clear, responsive, mobile-first interfaces for a retro pixel-art tower defense game built with Phaser 3 and TypeScript. Use when creating or improving HUDs, menus, tower selection, upgrade panels, touch controls, game feedback, and responsive layouts.
+description: Design and implement clear, responsive, mobile-first interfaces for a retro pixel-art tower defense game built with Phaser 4 and TypeScript. Use when creating or improving HUDs, menus, tower selection, upgrade panels, touch controls, game feedback, and responsive layouts.
 ---
 
 # Game UI/UX
