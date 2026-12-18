@@ -19,9 +19,9 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ```text
 src/
-  main.ts                     # entry: creates the Phaser game, owns GameStateManager
+  main.ts                     # entry: creates the Phaser game, owns GameStateManager, the rotate prompt (G21) and the data-scene/data-game-status test seam
   styles/
-    main.css                  # page layout: full-viewport canvas container, no scroll/selection, font import
+    main.css                  # page layout: full-viewport canvas container, no scroll/selection, font import, rotate-prompt styles
   game/
     config/
       game.config.ts          # Phaser config: scale (A8), pixel-art rendering (V4), background
@@ -29,7 +29,7 @@ src/
       BootScene.ts            # G1
       PreloadScene.ts         # G2
       MainMenuScene.ts        # G3
-      GameScene.ts            # G4, G7–G10, G21
+      GameScene.ts            # G4, G7–G10
     managers/
       GameStateManager.ts     # the single source of truth (G11–G15)
     ui/
@@ -38,15 +38,20 @@ src/
       GameEvents.ts           # typed event names and payload types (A5, G13)
     utils/
       constants.ts            # design size and palette tokens (A4)
+      color.ts                # hex → numeric color for Phaser shapes (A4)
 tests/
   unit/
     game-config.test.ts
     game-state.test.ts
+    constants.test.ts
+    color.test.ts
   e2e/
     smoke.spec.ts
+  helpers/
+    phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/
   assets/
-    sprites/                  # generated assets land here (empty in the MVP)
+    sprites/                  # generated assets land here (empty in the MVP, kept by .gitkeep)
     ui/
 docs/
   ART_BIBLE.md                # palette, pixel grid, outline and sprite conventions (V9)
@@ -60,3 +65,5 @@ playwright.config.ts          # e2e runner config (manual run, T3)
 Input flows one way: a pointer event hits a scene or the HUD, which calls an explicit `GameStateManager` method; the manager mutates state and emits its typed event; the HUD (and any later systems) subscribe to those events and update. Nothing reads another module's internals, and the HUD never mutates state directly (Q5).
 
 Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.
+
+Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries `data-scene` (the active scene key) and `data-game-status` (the manager's status) — a test seam the e2e smoke test waits on (T3), projected from the scene manager and the state events, not a copy of state.

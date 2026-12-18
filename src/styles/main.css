@@ -1,0 +1,40 @@
+@import '@fontsource/press-start-2p/latin.css';
+
+/* Page level (A7): the canvas fills the viewport, the page never scrolls,
+   and text selection is disabled during play. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: #14161c; /* page-bg (V2) */
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Rotate prompt (G21): a page-level DOM overlay shown in portrait viewports,
+   over whatever scene is active. */
+#rotate-prompt {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background-color: #2b2f3a; /* ui-bg (V2) */
+  color: #e8e6df; /* ui-text (V2) */
+  font-family: 'Press Start 2P', monospace;
+  font-size: 16px;
+  line-height: 1.8;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+#rotate-prompt.visible {
+  display: flex;
+}

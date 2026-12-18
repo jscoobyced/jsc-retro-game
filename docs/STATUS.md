@@ -2,16 +2,18 @@
 
 ## Where we are
 
-The scaffold: the AI-SDLC harness, the tooling and the checks are in place. No product yet — the spec is an empty index, and the first `intent.md` starts the lifecycle. `pnpm check` passes.
+The MVP foundation is built on the `mvp` branch (not yet merged): a Phaser 4 game with Boot → Preload → MainMenu → Game scenes, a static test battlefield (path, placeholder tower, placeholder enemy), a HUD with a working pause toggle, the rotate prompt, the typed `GameStateManager`, and the manual Playwright smoke test. No gameplay rules yet — towers, enemies and waves arrive in later changes.
 
 ## How to run it
 
 ```
 pnpm install      # once (also sets git core.hooksPath)
-pnpm dev          # run on this computer
+pnpm dev          # run on this computer (http://localhost:5173)
+pnpm build        # production build into dist/
 pnpm check        # everything, before calling work finished
 pnpm check:fast   # without the slow tests, as you go
 pnpm test         # the unit tests only
+pnpm test:e2e     # the Playwright smoke test — manual, needs a real browser
 ```
 
 Requires Node 26 and gitleaks (https://github.com/gitleaks/gitleaks). Install pnpm with `npm install -g pnpm` (the only npm use).
@@ -19,6 +21,7 @@ Requires Node 26 and gitleaks (https://github.com/gitleaks/gitleaks). Install pn
 ## Done
 
 - **Scaffold (no branch folder):** the kit vendored at `docs/ai-sdlc/`; `AGENTS.md` and the supporting docs; the Vite + TypeScript + Vitest + ESLint + Prettier + gitleaks harness with `pnpm check`; the pre-commit hook; CI; the OpenCode agents, skills and commands.
+- **`mvp` (on the `mvp` branch, not yet merged):** the Phaser 4 game shell (Boot → Preload → MainMenu → Game, 960×540 FIT-scaled, pixel-art rendering); the static test battlefield (G6–G10); the HUD with pause toggle (G16–G20); the rotate prompt (G21); the typed `GameStateManager` (G11–G15); the page-level test seam (`data-scene`, `data-game-status`); the unit tests (config, state, constants, colors — 100% on covered files); the manual Playwright smoke test; `docs/ART_BIBLE.md`; the README.
 
 ## Review notes
 
@@ -26,11 +29,12 @@ None yet — the first review runs at the Deploy of the first change.
 
 ## Harness
 
-- `pnpm check`: gitleaks, prettier check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, vitest with an 80% coverage floor over `src/` (the DOM entry `src/main.ts` is excluded until the first browser e2e test — see the shortcut note in `vite.config.ts`).
-- `pnpm check:fast`: identical today; end-to-end tests will run only in `pnpm check`.
+- `pnpm check`: gitleaks, prettier check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, vitest with an 80% coverage floor over `src/` (the DOM entry `src/main.ts` and the Phaser scene/UI layer are excluded — see the shortcut note in `vite.config.ts`).
+- `pnpm check:fast`: identical today.
+- `pnpm test:e2e`: the Playwright smoke test, **manual only** — it starts `pnpm dev` itself and needs a real browser, which this container does not have; its absence here is a reported limitation, not a failure.
 - Pre-commit hook: format, lint, types, secrets scan (no tests).
 - CI (GitHub Actions): secrets scan first, then `pnpm check:fast`, Node 26, pnpm.
-- What is missing, on purpose: end-to-end tests (none yet); a browser-automation tool for the `ui-check` agent (not configured in this environment — until then the UI check is manual); a second model for the reviewers (only one model is configured, so the reviewer runs on the builder's model).
+- What is missing, on purpose: end-to-end tests in `pnpm check` or CI (the smoke test is manual-only, per the mvp intent); a browser-automation tool for the `ui-check` agent (not configured in this environment — until then the UI check is manual); a second model for the reviewers (only one model is configured, so the reviewer runs on the builder's model).
 
 ## Ideas for later
 
