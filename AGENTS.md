@@ -1,0 +1,62 @@
+# app
+
+Plain-TypeScript application for the browser (Vite, no framework). The harness is ready; the product is defined by the first `intent.md` — the spec is an empty index until then.
+
+Base branch: `main`. Changes merge into it, and reviews compare against it.
+
+## Commands
+
+```
+pnpm install      # once, and in each new worktree
+pnpm dev          # run on this computer (http://localhost:5173)
+pnpm check        # everything, before calling work finished
+pnpm check:fast   # same without the end-to-end tests (none yet: identical)
+pnpm test         # the unit tests only
+pnpm format       # fix the formatting
+```
+
+## Read first
+
+`docs/spec.md` first: the short summary of the product, the terms, the quality rules and the index of the area files in `docs/specs/`. Read only the area files the current change touches. The spec describes the whole product as it stands today.
+
+- `docs/STANDARDS.md` — how code is written here (draft until the owner edits it). Follow it in every change
+- `docs/TECH_STACK.md` — the stack
+- `docs/STATUS.md` — what's done, how to run it, ideas for later
+- `docs/REVIEW.md` — what a review checks
+- `docs/IMPROVE.md` — the harness-improvement routine; follow it at Deploy, after the review fixes and before the merge
+
+Each change has a folder `docs/changes/<branch name>/` with its `intent.md`, `plan.md` and later its `review.md` and `ui-check.md`. Read only the folder for the current branch. The intent wins over the spec, and the spec wins over the plan.
+
+Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
+
+The owner of the branch makes the commits. Don't commit unless asked, and don't put commits in a plan.
+
+## Working on this computer
+
+The working tree holds the owner's uncommitted work. Git can't give it back.
+
+- To prove a test fails, break the code from your own copy of the file and put your copy back after. Never undo through git (`git checkout --`, `git restore`, `git stash`).
+- Move, rename and delete files with `mv` and `rm`, not `git mv` or `git rm`.
+- Stop every server and background command you start before you end your turn, and check its ports are free. Stop it by its own process ID, never by a name.
+- Don't read, edit or print `.env`. The owner writes it.
+- Shell is bash on Linux; quote globs that might match nothing.
+
+## Checks and tests
+
+Run `pnpm check` from the project root before calling any work finished, and fix failures until it passes. Fix the code, not the rules: no disable comments, ignores, exclusions or loosened settings. If a rule doesn't suit this project, ask first.
+
+It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). There are no end-to-end tests yet; when they exist they run only in `pnpm check`, so a green CI run doesn't replace running `pnpm check` yourself.
+
+When a change alters something tests state, search all the tests for it, not only the area's own, and list each one in the plan's Files that change.
+
+Hooks: a git pre-commit hook runs format, lint, types and the secrets scan. Don't skip a hook with `--no-verify`. On every push, CI runs the secrets scan and then `pnpm check:fast`.
+
+## Agents, skills and commands
+
+- Subagents (`.opencode/agents/`): `reviewer`, `ui-check`, `independent-reviewer`, `integration-reviewer`. All report only; `reviewer` and `ui-check` run read-only.
+- Skills (`.opencode/skills/`): one per lifecycle stage — bootstrap, plan-intent, design-spec, build-plan, build-implement, test-verify, deploy-review, improve-harness, maintain — plus split-spec, prepare-main, parallel-worktrees, merge-changes and design-system.
+- Commands (`.opencode/commands/`): the default stage prompts (`/plan`, `/design`, `/build-plan`, `/build-implement`, `/test`, `/deploy-review`, `/deploy-fix`, …).
+
+## The lifecycle
+
+Plan, Design, Build, Test, Deploy, Maintain, one branch per change. The full kit — guides, stage prompts, skills, agents, templates — is vendored at `docs/ai-sdlc/`. The harness must exist before the first Build: if `pnpm check` doesn't, run `docs/ai-sdlc/prompts/harness-setup.md` first.

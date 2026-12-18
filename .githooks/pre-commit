@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+pnpm format
+git diff --name-only --cached --diff-filter=ACM | xargs -r git add
+command -v bin/gitleaks >/dev/null || { echo "install gitleaks"; exit 1; }
+bin/gitleaks protect --staged --no-banner
+pnpm lint
+pnpm typecheck

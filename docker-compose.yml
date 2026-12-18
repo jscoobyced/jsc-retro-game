@@ -1,0 +1,12 @@
+services:
+  jsc-opencode-dev:
+    image: jscdroiddev/jsc-opencode-dev:latest
+    container_name: jsc-opencode-dev
+    hostname: jsc-opencode-dev
+    network_mode: 'host'
+    stdin_open: true
+    tty: true
+    volumes:
+      - $HOME/.ssh:/home/node/.ssh:ro
+      - .:/home/node/workspace
+      - ./opencode.jsonc:/home/node/.config/opencode/opencode.jsonc

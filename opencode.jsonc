@@ -1,0 +1,42 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "update": "auto",
+  "plugins": ["@dietrichgebert/ponytail"],
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "llama.cpp", "effect": "allow" },
+  ],
+  "permissions": [
+    { "action": "read", "resource": ".env", "effect": "deny" },
+    { "action": "edit", "resource": ".env", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+  ],
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 14000,
+    },
+    "buffer": "20%",
+  },
+  "mcp": {
+    "servers": {},
+  },
+  "providers": {
+    "llama.cpp": {
+      "name": "llama-server",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "http://192.168.1.41:8080/v1",
+      },
+      "models": {
+        "qwen-3-8": {
+          "name": "Qwen-3-8",
+          "limit": {
+            "context": 131072,
+            "output": 16384,
+          },
+        },
+      },
+    },
+  },
+}
