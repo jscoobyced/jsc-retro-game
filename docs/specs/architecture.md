@@ -1,0 +1,62 @@
+# Spec: Architecture
+
+Part of the [spec](../spec.md), which has the summary, the terms, the quality rules and the index of every area file.
+
+## Rules
+
+- **A1.** Strict TypeScript; no `any`. Composition over inheritance. Scenes orchestrate only — they create objects, register input, subscribe to events, and clean up; gameplay rules would live in systems (none exist in the MVP), and placeholder visuals stay inside `GameScene` and the HUD.
+- **A2.** One responsibility per module. No module both draws and owns state; no module both handles input and applies rules.
+- **A3.** Explicit dependencies: no module-level mutable globals. `GameStateManager` is created once in `main.ts` and handed to scenes through the Phaser registry. No circular imports.
+- **A4.** Data-driven: balance values belong in typed data modules (none in the MVP). The MVP's only constants — design size and the palette tokens code needs — live in `utils/constants.ts` with names.
+- **A5.** Typed events: event names and payload types are defined once in `events/GameEvents.ts`. Listeners are removed when their owning scene shuts down; scene restarts never register duplicates.
+- **A6.** Scene lifecycle: every scene cleans up its listeners, timers, and references on shutdown and keeps no stale references to destroyed objects.
+- **A7.** One Phaser canvas fills its container in `index.html` (`#app`). The page never scrolls and never shows text selection during play. CSS owns the page level; Phaser owns everything inside the canvas.
+- **A8.** The game renders into a fixed design resolution of 960×540 (16:9), scaled to fit the container and letterboxed with the page background. `roundPixels` is on and pixel-art rendering settings apply (V4).
+- **A9.** The only runtime dependency is Phaser. Any other dependency needs a reason in the plan (see `docs/TECH_STACK.md`).
+- **A10.** The `systems/`, `entities/`, `data/` folders and the tower selection panel are deliberately absent from the MVP: the intent forbids empty abstractions. The first gameplay change creates them.
+
+## File tree
+
+```text
+src/
+  main.ts                     # entry: creates the Phaser game, owns GameStateManager
+  styles/
+    main.css                  # page layout: full-viewport canvas container, no scroll/selection, font import
+  game/
+    config/
+      game.config.ts          # Phaser config: scale (A8), pixel-art rendering (V4), background
+    scenes/
+      BootScene.ts            # G1
+      PreloadScene.ts         # G2
+      MainMenuScene.ts        # G3
+      GameScene.ts            # G4, G7–G10, G21
+    managers/
+      GameStateManager.ts     # the single source of truth (G11–G15)
+    ui/
+      HUD.ts                  # health, currency, wave, pause button (G16–G20)
+    events/
+      GameEvents.ts           # typed event names and payload types (A5, G13)
+    utils/
+      constants.ts            # design size and palette tokens (A4)
+tests/
+  unit/
+    game-config.test.ts
+    game-state.test.ts
+  e2e/
+    smoke.spec.ts
+public/
+  assets/
+    sprites/                  # generated assets land here (empty in the MVP)
+    ui/
+docs/
+  ART_BIBLE.md                # palette, pixel grid, outline and sprite conventions (V9)
+playwright.config.ts          # e2e runner config (manual run, T3)
+```
+
+## How the parts fit
+
+`main.ts` imports the config and the four scene classes, creates the `GameStateManager`, stores it in the Phaser registry, and starts the game with scene order Boot → Preload → MainMenu → Game.
+
+Input flows one way: a pointer event hits a scene or the HUD, which calls an explicit `GameStateManager` method; the manager mutates state and emits its typed event; the HUD (and any later systems) subscribe to those events and update. Nothing reads another module's internals, and the HUD never mutates state directly (Q5).
+
+Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.

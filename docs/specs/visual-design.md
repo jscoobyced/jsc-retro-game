@@ -1,0 +1,35 @@
+# Spec: Visual design
+
+Part of the [spec](../spec.md), which has the summary, the terms, the quality rules and the index of every area file.
+
+## Rules
+
+- **V1.** Direction: retro 16-bit pixel art. Deliberate pixel clusters, hard edges, strong silhouettes. No smooth gradients, no blur, no anti-aliased vector look, no photographic textures.
+- **V2.** Palette: a small named palette, central to all assets. It is defined in `docs/ART_BIBLE.md` (V9) and mirrored in `utils/constants.ts` (A4):
+
+| Token     | Hex       | Role                                           |
+| --------- | --------- | ---------------------------------------------- |
+| `page-bg` | `#14161c` | page background, letterbox, overlays' backdrop |
+| `ink`     | `#262b33` | outlines, borders, text on accent              |
+| `ground`  | `#4f7a58` | battlefield background                         |
+| `path`    | `#c9a86a` | enemy path                                     |
+| `tower`   | `#6d8fb3` | placeholder tower                              |
+| `enemy`   | `#c9553e` | placeholder enemy                              |
+| `ui-bg`   | `#2b2f3a` | HUD panels, rotate prompt overlay              |
+| `ui-text` | `#e8e6df` | labels and values                              |
+| `accent`  | `#e5b94f` | primary buttons (Play)                         |
+
+- **V3.** Contrast: text on its surface is at least 4.5:1 (`ui-text` on `ui-bg`; `ink` on `accent`). Gameplay shapes stay distinguishable without color: the tower and the enemy use different silhouettes (G9), and no state is communicated by color alone.
+- **V4.** Pixel grid: a 16px logical grid; design resolution 960×540 (A8). Nearest-neighbor scaling, integer pixel positions, `roundPixels` on, no texture smoothing. Sprite sizes: icons 16×16, basic enemies 32×32, towers 32×32 or 48×48.
+- **V5.** Typography: a pixel font for the title and HUD labels, served from the app's own packages (e.g. `@fontsource/press-start-2p`) so it works offline (Q3); a system sans-serif for small or secondary text. Essential information is never made hard to read for style's sake.
+- **V6.** Outlines and shading: 2px `ink` outlines at design resolution on major shapes; light from top-left; at most one shadow tone and one highlight tone per sprite.
+- **V7.** Surfaces and components: no gradients, no blurred shadows, no single-edge borders.
+
+| Component             | Style                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| Primary button (Play) | `accent` fill, 2px `ink` border, `ink` label; pressed: darker fill, 2px down-shift |
+| HUD bar               | `ui-bg` fill, 2px `ink` bottom border, `ui-text` labels and values                 |
+| Rotate prompt         | full-screen `ui-bg` overlay, centered `ui-text` message (G21)                      |
+
+- **V8.** Motion: no decorative animation in the MVP. State changes are immediate color or position changes; nothing flashes.
+- **V9.** Design reference: `docs/ART_BIBLE.md` is written during the build and holds the full palette table, pixel grid guidelines, outline and shading conventions, sprite size conventions, and style principles. This file is the spec-level source; the art bible must not contradict it.

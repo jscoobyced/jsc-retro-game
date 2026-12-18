@@ -332,3 +332,12 @@ When finished, report:
 8. Recommended next implementation task.
 
 The result should be a clean, working, minimal Phaser tower defense project foundation—not a half-implemented game.
+
+## Decisions (Design stage)
+
+- The spec is written for **Phaser 4**, per this intent. Four vendored game skills still say "Phaser 3"; the intent wins.
+- The template quality rules (Q1–Q5) are reworded for a game; the ids are kept.
+- No mockup comparison for this change (placeholder Graphics only); the decision is recorded under "Chosen design" in `docs/spec.md`.
+- Initial state values (G12): health 100, currency 100, wave 1.
+- Design resolution (A8): 960×540 (16:9), fit-scaled, letterboxed.
+- The `design-system` skill was filled in for the first UI design stage.

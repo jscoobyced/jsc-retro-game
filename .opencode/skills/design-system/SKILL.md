@@ -1,38 +1,23 @@
----
-name: design-system
-description: Template for a project's design-system skill: fonts, colors, surfaces, what to avoid and tone. Load it for any UI work so the agent, the mockups and the UI checker all follow one source. Copy and fill in for your product.
----
-
-# Design system: app
-
-**Instructions to the owner:** fill in the "to be decided" sections at the first UI Design stage, then delete this paragraph. Keep this file short: it is loaded into context whenever the UI is touched. Put long token tables in `docs/specs/visual-design.md` and refer to them here. Where the spec departs from this skill on purpose, the spec wins and says why.
+# Design system: JSC Tower Defense
 
 ## Fonts
 
-To be decided at the first UI Design stage; keep this file short when you fill it.
-
-Serve fonts from the app's own packages so it works offline. Confirm with computed styles, because a fallback font can look close.
+A pixel font for the title and HUD labels, served from the app's own packages (e.g. `@fontsource/press-start-2p`) so the game works offline; a system sans-serif for small or secondary text. Confirm with computed styles, because a fallback font can look close.
 
 ## Colors
 
-To be decided at the first UI Design stage; keep this file short when you fill it.
+The palette and roles live in `docs/specs/visual-design.md` (V2): `page-bg`, `ink`, `ground`, `path`, `tower`, `enemy`, `ui-bg`, `ui-text`, `accent`.
 
-Say which colors to use when two, three, four or five things sit side by side (chart series, pipeline stages). State the contrast rule (for example 4.5:1 for small text) and which brand colors fail it at small sizes, with the darker variants to use there.
+Side by side: the three HUD values (health, currency, wave) use `enemy`, `accent`, `ui-text` in that order. Contrast rule: at least 4.5:1 for text. Text on `accent` (gold) always uses `ink`, never `ui-text`.
 
 ## Surfaces
 
-To be decided at the first UI Design stage; keep this file short when you fill it.
+Dark `ui-bg` panels with 2px `ink` borders. Buttons: `accent` fill, `ink` border, pressed state shifts 2px down. No gradients, no blurred shadows, no borders on one edge only.
 
 ## Avoid
 
-To be decided at the first UI Design stage. For example: borders on one edge of a panel, single-line borders at the top of the page, over-use of gradient fills.
+Smooth gradients, blur, glassmorphism, the anti-aliased vector look, hover-only states, communicating state by color alone (shape must carry it too), and anything that breaks pixel crispness (texture smoothing, fractional scaling).
 
 ## Tone
 
-Plain business English. Short labels, no jargon, no exclamation marks. Money is always shown with its currency. Down-to-earth language without model tics like "It's not X. It's Y." and overly profound pithy statements where not needed.
-
----
-
-## Example: how concise it can be
-
-> Fonts: a sans for headings and body, a serif for an accent, a mono for code and numbers. Colors: primary, secondary and accent side by side for three things, then two more. Ink on light: dark ink. Light mode page light grey with white panels. Avoid borders on one edge of panels.
+Short labels, no jargon, no exclamation marks. Currency is always an integer shown next to a coin icon. Plain language without model tics.
