@@ -17,20 +17,21 @@ wave, pause). No gameplay rules yet. See `docs/STATUS.md` for the state of thing
 
 ## Commands
 
-| Command           | What                                                  |
-| ----------------- | ----------------------------------------------------- |
-| `pnpm install`    | Install dependencies (once, and in each new worktree) |
-| `pnpm dev`        | Dev server at http://localhost:5173                   |
-| `pnpm build`      | Production build into `dist/`                         |
-| `pnpm test`       | Unit tests only (Vitest, Node)                        |
-| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e     |
-| `pnpm check`      | Everything, before calling work finished              |
-| `pnpm test:e2e`   | Playwright smoke test, manual — needs a real browser  |
-| `pnpm format`     | Fix formatting                                        |
+| Command           | What                                                                          |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `pnpm install`    | Install dependencies (once, and in each new worktree)                         |
+| `pnpm dev`        | Dev server at http://localhost:5173                                           |
+| `pnpm build`      | Production build into `dist/`                                                 |
+| `pnpm test`       | Unit tests only (Vitest, Node)                                                |
+| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                             |
+| `pnpm check`      | Everything, before calling work finished                                      |
+| `pnpm test:e2e`   | Playwright smoke test, manual — headless Chromium available in this container |
+| `pnpm format`     | Fix formatting                                                                |
 
-`pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). This container
-has no browser, so the e2e cannot run here; run it where a browser exists and treat
-its absence here as a known limitation, not a failure.
+`pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
+Chromium is available in this container: run it as
+`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright pnpm test:e2e` (the browser build must match
+the installed Playwright version).
 
 ## Project structure
 

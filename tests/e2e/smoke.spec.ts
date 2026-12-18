@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 // T3: the smoke test (manual: pnpm test:e2e). It waits only on the
 // data-scene / data-game-status seam that main.ts projects onto #app — never
-// on the network or page load — and clicks the Play button's design
-// coordinates, scaled from the canvas bounding box (FIT letterbox math).
+// on the network or page load — and taps the Play button's design
+// coordinates (touch, Q1), scaled from the canvas bounding box (FIT letterbox math).
 const DESIGN = { width: 960, height: 540 };
 // Must match the Play button position in MainMenuScene.
 const PLAY_BUTTON = { x: DESIGN.width / 2, y: DESIGN.height / 2 + 60 };
@@ -32,10 +32,10 @@ test('menu, then Play reaches the game', async ({ page }, testInfo) => {
     contentType: 'image/png',
   });
 
-  // Click the Play button's design coordinates through the letterbox.
+  // Tap the Play button's design coordinates through the letterbox (Q1 touch).
   const box = await canvas.boundingBox();
   if (!box) throw new Error('the canvas has no bounding box');
-  await page.mouse.click(
+  await page.touchscreen.tap(
     box.x + PLAY_BUTTON.x * (box.width / DESIGN.width),
     box.y + PLAY_BUTTON.y * (box.height / DESIGN.height),
   );

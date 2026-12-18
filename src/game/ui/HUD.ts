@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { CURRENCY_CHANGED, HEALTH_CHANGED, WAVE_CHANGED } from '../events/GameEvents.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
-import { DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
+import { ACCENT, DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 
 // G16–G20: the fixed top bar, screen-relative (G18). It reads the manager's
 // state on each event and keeps no copy (G17, Q5). The pause button toggles
@@ -21,6 +21,7 @@ export class HUD {
   private currencyText: Phaser.GameObjects.Text;
   private waveText: Phaser.GameObjects.Text;
   private button: Phaser.GameObjects.Rectangle;
+  private glyph: Phaser.GameObjects.Rectangle[];
 
   constructor(scene: Phaser.Scene, manager: GameStateManager) {
     this.scene = scene;
@@ -47,8 +48,10 @@ export class HUD {
     this.button = scene.add
       .rectangle(bx, y, HUD.BUTTON, HUD.BUTTON, hexColor(UI_BG))
       .setStrokeStyle(2, hexColor(INK));
-    scene.add.rectangle(bx - 8, y, 6, 24, hexColor(UI_TEXT));
-    scene.add.rectangle(bx + 8, y, 6, 24, hexColor(UI_TEXT));
+    this.glyph = [
+      scene.add.rectangle(bx - 8, y, 6, 24, hexColor(UI_TEXT)),
+      scene.add.rectangle(bx + 8, y, 6, 24, hexColor(UI_TEXT)),
+    ];
 
     this.button.setInteractive({ useHandCursor: true });
     this.button.on('pointerdown', () => {
@@ -87,9 +90,11 @@ export class HUD {
     }
   }
 
-  // V2: pressed = the darker fill, an immediate color change (V8).
+  // V2: pressed = accent fill with the ink glyph (on accent, always ink, as on
+  // the primary button); an immediate color change (V8).
   private setPressed(pressed: boolean): void {
-    this.button.setFillStyle(hexColor(pressed ? INK : UI_BG));
+    this.button.setFillStyle(hexColor(pressed ? ACCENT : UI_BG));
+    for (const g of this.glyph) g.setFillStyle(hexColor(pressed ? INK : UI_TEXT));
   }
 
   // A5: the manager outlives the scene, so its listeners are removed on shutdown.

@@ -31,7 +31,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **G16.** The HUD is visible at all times in `GameScene` and shows, left to right: player health, currency, wave number. The pause button sits in the top-right corner.
 - **G17.** HUD values come from game state via its events (G13); the HUD keeps no copy (Q5).
 - **G18.** The HUD is a fixed bar at the top of the screen (screen-relative, not world-relative) and does not cover the center of the battlefield.
-- **G19.** The pause button toggles pause/resume (G14), has a hit area of at least 44×44 design pixels, and shows a distinct pressed state.
+- **G19.** The pause button toggles pause/resume (G14), has a hit area of at least 44×44 design pixels, and shows a distinct pressed state: `accent` fill with the `ink` glyph (V2).
 - **G20.** HUD labels and values use the pixel font at a size readable on a phone (V5); all values render as integers.
 
 ## Orientation

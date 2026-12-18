@@ -8,11 +8,11 @@ A pixel font for the title and HUD labels, served from the app's own packages (e
 
 The palette and roles live in `docs/specs/visual-design.md` (V2): `page-bg`, `ink`, `ground`, `path`, `tower`, `enemy`, `ui-bg`, `ui-text`, `accent`.
 
-Side by side: the three HUD values (health, currency, wave) use `enemy`, `accent`, `ui-text` in that order. Contrast rule: at least 4.5:1 for text. Text on `accent` (gold) always uses `ink`, never `ui-text`.
+Side by side: the three HUD values (health, currency, wave) are all `ui-text` on the `ui-bg` bar (V2). Contrast rule: at least 4.5:1 for text. Text on `accent` (gold) always uses `ink`, never `ui-text`.
 
 ## Surfaces
 
-Dark `ui-bg` panels with 2px `ink` borders. Buttons: `accent` fill, `ink` border, pressed state shifts 2px down. No gradients, no blurred shadows, no borders on one edge only.
+Dark `ui-bg` panels with 2px `ink` borders. Primary buttons: `accent` fill, `ink` border, `ink` label; pressed: darker fill, 2px down-shift. The HUD pause button: `ui-bg` fill, `ink` border, `ui-text` glyph; pressed: `accent` fill, `ink` glyph. No gradients, no blurred shadows, no borders on one edge only.
 
 ## Avoid
 
@@ -20,4 +20,4 @@ Smooth gradients, blur, glassmorphism, the anti-aliased vector look, hover-only 
 
 ## Tone
 
-Short labels, no jargon, no exclamation marks. Currency is always an integer shown next to a coin icon. Plain language without model tics.
+Short labels, no jargon, no exclamation marks. Currency is always an integer. Plain language without model tics.

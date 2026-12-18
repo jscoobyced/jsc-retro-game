@@ -10,6 +10,8 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:5173',
+    // Q1: the context supports touch, so the smoke test exercises the touch path.
+    hasTouch: true,
   },
   webServer: {
     command: 'pnpm dev',

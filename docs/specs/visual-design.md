@@ -25,11 +25,12 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **V6.** Outlines and shading: 2px `ink` outlines at design resolution on major shapes; light from top-left; at most one shadow tone and one highlight tone per sprite.
 - **V7.** Surfaces and components: no gradients, no blurred shadows, no single-edge borders.
 
-| Component             | Style                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Primary button (Play) | `accent` fill, 2px `ink` border, `ink` label; pressed: darker fill, 2px down-shift |
-| HUD bar               | `ui-bg` fill, 2px `ink` bottom border, `ui-text` labels and values                 |
-| Rotate prompt         | full-screen `ui-bg` overlay, centered `ui-text` message (G21)                      |
+| Component             | Style                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| Primary button (Play) | `accent` fill, 2px `ink` border, `ink` label; pressed: darker fill, 2px down-shift   |
+| Pause button (HUD)    | `ui-bg` fill, 2px `ink` border, `ui-text` glyph; pressed: `accent` fill, `ink` glyph |
+| HUD bar               | `ui-bg` fill, 2px `ink` bottom border, `ui-text` labels and values                   |
+| Rotate prompt         | full-screen `ui-bg` overlay, centered `ui-text` message (G21)                        |
 
 - **V8.** Motion: no decorative animation in the MVP. State changes are immediate color or position changes; nothing flashes.
 - **V9.** Design reference: `docs/ART_BIBLE.md` is written during the build and holds the full palette table, pixel grid guidelines, outline and shading conventions, sprite size conventions, and style principles. This file is the spec-level source; the art bible must not contradict it.
