@@ -5,7 +5,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 ## Scenes and flow
 
 - **G1.** The game starts in `BootScene`, which initializes essential game configuration and transitions to `PreloadScene`. It shows nothing to the user.
-- **G2.** `PreloadScene` prepares the asset-loading structure without requiring external artwork and transitions to `MainMenuScene`. In the MVP it loads nothing; it owns the loading pipeline for later changes.
+- **G2.** `PreloadScene` prepares the asset-loading structure without requiring external artwork and transitions to `MainMenuScene` once the bundled pixel font is loaded (V5) — canvas text rasterizes on creation, so the font must be ready before the menu draws. It owns the loading pipeline for later changes.
 - **G3.** `MainMenuScene` shows the title "JSC Tower Defense" and a "Play" button in the retro style. Play works with both mouse and touch and starts `GameScene`. There are no other menu items.
 - **G4.** `GameScene` shows the test battlefield: background, enemy path, one placeholder tower, one placeholder enemy, and the HUD.
 - **G5.** Scene transitions are the only navigation. There are no other screens yet (no settings, game over, or victory screen).

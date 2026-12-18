@@ -23,8 +23,10 @@ test('menu, then Play reaches the game', async ({ page }, testInfo) => {
   const canvas = page.locator('#app canvas');
   await expect(canvas).toBeVisible();
 
-  // The game boots to the main menu (G1–G3).
+  // The game boots to the main menu (G1–G3), and the pixel font is loaded
+  // before the menu's canvas text is drawn (V5).
   await page.waitForSelector('#app[data-scene="MainMenuScene"]');
+  await page.waitForFunction(() => document.fonts.check('16px "Press Start 2P"'));
   await testInfo.attach('main-menu', {
     body: await page.screenshot(),
     contentType: 'image/png',

@@ -17,7 +17,9 @@ export default class MainMenuScene extends Phaser.Scene {
   create(): void {
     this.add
       .text(DESIGN_WIDTH / 2, 190, 'JSC Tower Defense', {
-        fontFamily: 'Press Start 2P',
+        // Quoted: Phaser joins the font string unquoted (TextStyle._font) and
+        // canvas font shorthand rejects unquoted multi-word families.
+        fontFamily: '"Press Start 2P"',
         fontSize: '28px',
         color: UI_TEXT,
       })
@@ -28,7 +30,7 @@ export default class MainMenuScene extends Phaser.Scene {
       .setStrokeStyle(2, hexColor(INK));
     const label = this.add
       .text(DESIGN_WIDTH / 2, MainMenuScene.BUTTON_Y, 'Play', {
-        fontFamily: 'Press Start 2P',
+        fontFamily: '"Press Start 2P"',
         fontSize: '20px',
         color: INK,
       })

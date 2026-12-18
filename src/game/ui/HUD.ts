@@ -11,7 +11,9 @@ import { DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 export class HUD {
   private static readonly BAR_HEIGHT = 48; // three 16px cells (V4)
   private static readonly BUTTON = 44; // ≥ 44×44 hit area (G19)
-  private static readonly FONT = 'Press Start 2P'; // V5
+  // V5. Quoted: Phaser joins the font string unquoted (TextStyle._font) and
+  // canvas font shorthand rejects unquoted multi-word families.
+  private static readonly FONT = '"Press Start 2P"';
 
   private readonly scene: Phaser.Scene;
   private readonly manager: GameStateManager;
