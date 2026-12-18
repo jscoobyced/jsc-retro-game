@@ -35,6 +35,7 @@ None yet — the first review runs at the Deploy of the first change.
 - Pre-commit hook: format, lint, types, secrets scan (no tests).
 - CI (GitHub Actions): secrets scan first, then `pnpm check:fast`, Node 26, pnpm.
 - What is missing, on purpose: end-to-end tests in `pnpm check` or CI (the smoke test is manual-only, per the mvp intent); a browser-automation tool for the `ui-check` agent (not configured in this environment — until then the UI check is manual); a second model for the reviewers (only one model is configured, so the reviewer runs on the builder's model).
+- Improve run at the Deploy of `mvp`: AGENTS.md gained two rules (stop a dev server's whole process tree and verify a port with a real request, because `ss` reports busy ports as free in this container; `git add` only the change's paths, never `-A`, so the owner's untracked work stays out of the branch); REVIEW.md now counts the project's skill files and the vendored kit as docs the review must check; `docs/IMPROVE.md` gained this container's session-data layout and two "Seen once" entries.
 
 ## Ideas for later
 

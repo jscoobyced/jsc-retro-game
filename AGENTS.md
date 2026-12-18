@@ -36,8 +36,9 @@ The owner of the branch makes the commits. Don't commit unless asked, and don't 
 The working tree holds the owner's uncommitted work. Git can't give it back.
 
 - To prove a test fails, break the code from your own copy of the file and put your copy back after. Never undo through git (`git checkout --`, `git restore`, `git stash`).
+- When committing, `git add` only the paths this change touched, never `-A` or `.` — the tree may hold the owner's untracked work from the next change, and a broad add sweeps it into the branch.
 - Move, rename and delete files with `mv` and `rm`, not `git mv` or `git rm`.
-- Stop every server and background command you start before you end your turn, and check its ports are free. Stop it by its own process ID, never by a name.
+- Stop every server and background command you start before you end your turn, and check its ports are free. Stop it by its own process ID, never by a name. A dev server is a process tree (pnpm → sh → vite): killing the top PID can orphan the vite listener, so find the listener in the tree and stop it too. In this container `ss` can report a busy port as free — declare a port free only after a real request to it fails.
 - Don't read, edit or print `.env`. The owner writes it.
 - Shell is bash on Linux; quote globs that might match nothing.
 
