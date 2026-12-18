@@ -19,7 +19,12 @@
     "buffer": "20%",
   },
   "mcp": {
-    "servers": {},
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp/oauth"
+      }
+    },
   },
   "providers": {
     "llama.cpp": {
