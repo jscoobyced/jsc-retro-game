@@ -7,7 +7,7 @@ Turn the intent into the spec. The spec describes the product _as it will be onc
 For a new project, bootstrap left `docs/spec.md` as an empty index: fill it in. For an existing project, the baseline spec comes first: see [adoption](../guides/adoption.md#b-existing-project).
 
 ```
-Read docs/changes/<branch>/intent.md and write docs/spec.md, the short version, and create docs/specs/ with the detail: architecture.md, testing.md, visual-design.md if there is a UI, and one file per product area, with the requirements and the design for {{PROJECT}}. Link each one from the index in docs/spec.md. Follow docs/ai-sdlc/templates/spec.md and docs/ai-sdlc/templates/spec-area.md. Use the design-system skill. Give every requirement an id. List any concerns at the top of your reply.
+Read docs/changes/mvp/intent.md and write docs/spec.md, the short version, and create docs/specs/ with the detail: architecture.md, testing.md, visual-design.md if there is a UI, and one file per product area, with the requirements and the design for this project. Link each one from the index in docs/spec.md. Follow docs/ai-sdlc/templates/spec.md and docs/ai-sdlc/templates/spec-area.md. Use the design-system skill. Give every requirement an id. List any concerns at the top of your reply.
 ```
 
 ## The spec (every later change)
