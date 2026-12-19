@@ -4,10 +4,11 @@ A retro pixel-art tower defense game for the browser: mobile-first, landscape on
 playable with touch and mouse. Everything — including the pixel font — is bundled, so
 nothing loads from outside the machine.
 
-The current state is the MVP foundation: a main menu that starts a static test
-battlefield (path, placeholder tower, placeholder enemy) with a HUD (health, currency,
-wave, pause). No gameplay rules yet. See `docs/STATUS.md` for the state of things and
-`docs/spec.md` for what the product is.
+The current state: a main menu that starts a live test battlefield — a meandering
+path from a marked entrance to a marked exit, a basic enemy with a health bar, a
+placeholder tower — with a HUD (health, currency, wave, pause) and a Start Wave
+button that runs a five-enemy test wave. No combat or economy yet. See
+`docs/STATUS.md` for the state of things and `docs/spec.md` for what the product is.
 
 ## Prerequisites
 
@@ -17,16 +18,16 @@ wave, pause). No gameplay rules yet. See `docs/STATUS.md` for the state of thing
 
 ## Commands
 
-| Command           | What                                                                          |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `pnpm install`    | Install dependencies (once, and in each new worktree)                         |
-| `pnpm dev`        | Dev server at http://localhost:5173                                           |
-| `pnpm build`      | Production build into `dist/`                                                 |
-| `pnpm test`       | Unit tests only (Vitest, Node)                                                |
-| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                             |
-| `pnpm check`      | Everything, before calling work finished                                      |
-| `pnpm test:e2e`   | Playwright smoke test, manual — headless Chromium available in this container |
-| `pnpm format`     | Fix formatting                                                                |
+| Command           | What                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `pnpm install`    | Install dependencies (once, and in each new worktree)                              |
+| `pnpm dev`        | Dev server at http://localhost:5173                                                |
+| `pnpm build`      | Production build into `dist/`                                                      |
+| `pnpm test`       | Unit tests only (Vitest, Node)                                                     |
+| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                  |
+| `pnpm check`      | Everything, before calling work finished                                           |
+| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield), manual — headless Chromium in this container |
+| `pnpm format`     | Fix formatting                                                                     |
 
 `pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
 Chromium is available in this container at `/ms-playwright`, but its build is newer
@@ -42,15 +43,20 @@ src/
   styles/main.css           # page layout, font import, rotate-prompt styles
   game/
     config/game.config.ts   # Phaser config (960×540, FIT, pixel art, scenes)
+    data/                   # path waypoints, enemy and wave config (pure data)
     scenes/                 # BootScene → PreloadScene → MainMenuScene → GameScene
-    ui/HUD.ts               # top bar: health, currency, wave, pause
+    entities/               # Enemy (the basic enemy; a rendering entity)
+    systems/                # WaveSpawner (no Phaser)
+    ui/HUD.ts               # top bar: health, currency, wave, Start Wave, pause
     managers/GameStateManager.ts  # the single source of truth for game state
     events/GameEvents.ts    # typed event names and payloads
     utils/constants.ts      # design size + palette tokens
     utils/color.ts          # hex → numeric color for Phaser shapes
+    utils/path.ts           # path math + band outline (no Phaser)
 tests/
   unit/                     # Vitest unit tests (Node, no DOM)
   e2e/smoke.spec.ts         # Playwright smoke test (manual)
+  e2e/battlefield.spec.ts   # the wave runs end to end (manual)
   helpers/phaser-node-shim.ts  # browser-global stubs so `import 'phaser'` works in Node
 public/
   assets/sprites/, assets/ui/  # generated assets land here (empty in the MVP)
