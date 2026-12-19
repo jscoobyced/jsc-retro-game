@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- Mockup 1: "Classic S". Reuses the MVP path shape (two right-angle turns),
+     sparse terrain, entrance/exit marked as dark edge notches with an accent
+     exit marker. Start Wave sits in the HUD bar, left of pause. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mockup 1 - Classic S</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2')
+          format('woff2');
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 960px;
+        height: 540px;
+        overflow: hidden;
+        background: #14161c;
+      }
+      body {
+        font-family: 'Press Start 2P', monospace;
+        image-rendering: pixelated;
+      }
+      .field {
+        position: absolute;
+        inset: 0;
+        background: #4f7a58;
+      }
+      .field svg {
+        position: absolute;
+        inset: 0;
+      }
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 960px;
+        height: 48px;
+        background: #2b2f3a;
+        border-bottom: 2px solid #262b33;
+      }
+      .stat {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #e8e6df;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      .startwave {
+        position: absolute;
+        left: 696px;
+        top: 6px;
+        width: 184px;
+        height: 36px;
+        background: #e5b94f;
+        border: 2px solid #262b33;
+        color: #262b33;
+        font-size: 16px;
+        line-height: 32px;
+        text-align: center;
+      }
+      .pause {
+        position: absolute;
+        left: 892px;
+        top: 2px;
+        width: 44px;
+        height: 44px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+      }
+      .pause i {
+        position: absolute;
+        top: 10px;
+        width: 6px;
+        height: 24px;
+        background: #e8e6df;
+      }
+      .pause i:first-child {
+        left: 14px;
+      }
+      .pause i:last-child {
+        left: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="field">
+      <svg viewBox="0 0 960 540" width="960" height="540" shape-rendering="crispEdges">
+        <!-- path band (MVP S shape): entrance left edge, exit right edge -->
+        <polygon
+          points="0,300 360,300 360,156 960,156 960,204 408,204 408,348 0,348"
+          fill="#c9a86a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- sparse terrain clusters (one darker ground tone) -->
+        <g fill="#3f6649">
+          <rect x="160" y="88" width="32" height="16" />
+          <rect x="560" y="104" width="16" height="16" />
+          <rect x="720" y="280" width="32" height="16" />
+          <rect x="120" y="440" width="16" height="16" />
+          <rect x="480" y="424" width="32" height="16" />
+          <rect x="840" y="472" width="32" height="16" />
+          <rect x="240" y="208" width="16" height="16" />
+        </g>
+        <!-- placeholder tower, off the path -->
+        <rect
+          x="456"
+          y="236"
+          width="48"
+          height="48"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- entrance notch (left edge) -->
+        <rect x="0" y="300" width="10" height="48" fill="#262b33" />
+        <!-- exit marker (right edge) -->
+        <rect
+          x="920"
+          y="168"
+          width="24"
+          height="24"
+          fill="#e5b94f"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- enemies on the path with health bars -->
+        <g>
+          <rect
+            x="104"
+            y="292"
+            width="32"
+            height="8"
+            fill="#2b2f3a"
+            stroke="#262b33"
+            stroke-width="2"
+          />
+          <rect x="106" y="294" width="28" height="4" fill="#e5b94f" />
+          <circle cx="120" cy="324" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        </g>
+        <g>
+          <rect
+            x="368"
+            y="220"
+            width="32"
+            height="8"
+            fill="#2b2f3a"
+            stroke="#262b33"
+            stroke-width="2"
+          />
+          <rect x="370" y="222" width="28" height="4" fill="#e5b94f" />
+          <circle cx="384" cy="252" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        </g>
+        <g>
+          <rect
+            x="684"
+            y="148"
+            width="32"
+            height="8"
+            fill="#2b2f3a"
+            stroke="#262b33"
+            stroke-width="2"
+          />
+          <rect x="686" y="150" width="28" height="4" fill="#e5b94f" />
+          <circle cx="700" cy="180" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        </g>
+      </svg>
+    </div>
+    <div class="hud">
+      <span class="stat" style="left: 24px">Health 100</span>
+      <span class="stat" style="left: 288px">Currency 100</span>
+      <span class="stat" style="left: 576px">Wave 1</span>
+      <div class="startwave">Start Wave</div>
+      <div class="pause"><i></i><i></i></div>
+    </div>
+  </body>
+</html>

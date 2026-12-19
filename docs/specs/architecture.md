@@ -4,7 +4,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ## Rules
 
-- **A1.** Strict TypeScript; no `any`. Composition over inheritance. Scenes orchestrate only — they create objects, register input, subscribe to events, and clean up; gameplay rules would live in systems (none exist in the MVP), and placeholder visuals stay inside `GameScene` and the HUD.
+- **A1.** Strict TypeScript; no `any`. Composition over inheritance. Scenes orchestrate only — they create objects, register input, subscribe to events, and clean up; gameplay rules live in systems and entities (the spawner and the Enemy, G29, G24), and battlefield visuals stay inside `GameScene` and the HUD.
 - **A2.** One responsibility per module. No module both draws and owns state; no module both handles input and applies rules.
 - **A3.** Explicit dependencies: no module-level mutable globals. `GameStateManager` is created once in `main.ts` and handed to scenes through the Phaser registry. No circular imports.
 - **A4.** Data-driven: balance values belong in typed data modules (none in the MVP). The MVP's only constants — design size and the palette tokens code needs — live in `utils/constants.ts` with names.
@@ -13,7 +13,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **A7.** One Phaser canvas fills its container in `index.html` (`#app`). The page never scrolls and never shows text selection during play. CSS owns the page level; Phaser owns everything inside the canvas.
 - **A8.** The game renders into a fixed design resolution of 960×540 (16:9), scaled to fit the container and letterboxed with the page background. `roundPixels` is on and pixel-art rendering settings apply (V4).
 - **A9.** The only runtime dependency is Phaser. Any other dependency needs a reason in the plan (see `docs/TECH_STACK.md`).
-- **A10.** The `systems/`, `entities/`, `data/` folders and the tower selection panel are deliberately absent from the MVP: the intent forbids empty abstractions. The first gameplay change creates them.
+- **A10.** The `systems/`, `entities/`, `data/` folders exist from the battlefield change and hold exactly the modules the battlefield needs (see the file tree). The tower entity and the tower selection panel are deliberately absent: tower placement is a later phase, and empty abstractions are not created for it.
 
 ## File tree
 
@@ -29,14 +29,22 @@ src/
       BootScene.ts            # G1
       PreloadScene.ts         # G2
       MainMenuScene.ts        # G3
-      GameScene.ts            # G4, G7–G10
+      GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks, tower), spawner and HUD wiring
+    data/
+      path.ts                 # battlefield waypoints, ordered entrance → exit (G22)
+      enemy.ts                # basic enemy config: health, speed, size; wave size, spawn interval (G25, G30)
+    entities/
+      Enemy.ts                # G24–G28: sprite + health bar, path-movement update
+    systems/
+      WaveSpawner.ts          # G29–G31: spawn timing, active-enemy collection, wave completion (no Phaser import: unit-testable)
     managers/
       GameStateManager.ts     # the single source of truth (G11–G15)
     ui/
-      HUD.ts                  # health, currency, wave, pause button (G16–G20)
+      HUD.ts                  # health, currency, wave, Start Wave button, pause button (G16–G20, G32–G34)
     events/
       GameEvents.ts           # typed event names and payload types (A5, G13)
     utils/
+      path.ts                 # G23: pure path math — total length, position + facing at a distance
       constants.ts            # design size and palette tokens (A4)
       color.ts                # hex → numeric color for Phaser shapes (A4)
 tests/
@@ -45,8 +53,11 @@ tests/
     game-state.test.ts
     constants.test.ts
     color.test.ts
+    path.test.ts            # G22, G23: length and position math, including segment boundaries and the exit
+    wave-spawner.test.ts    # G29–G31: spawn interval, no burst, no duplicate start, wave completion
   e2e/
     smoke.spec.ts
+    battlefield.spec.ts     # T3: scene loads, Start Wave visible, wave starts, enemies spawn, wave completes
   helpers/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/
@@ -64,6 +75,8 @@ playwright.config.ts          # e2e runner config (manual run, T3)
 
 Input flows one way: a pointer event hits a scene or the HUD, which calls an explicit `GameStateManager` method; the manager mutates state and emits its typed event; the HUD (and any later systems) subscribe to those events and update. Nothing reads another module's internals, and the HUD never mutates state directly (Q5).
 
+The wave flows the same way: a Start Wave press calls `startWave()` on the manager (G33); the manager marks the wave active and sets the to-spawn count (G13); the scene's `WaveSpawner` then ticks with the scene's delta each frame, spawning one `Enemy` per interval through a callback the scene provides (G29). The spawner itself is pure TypeScript — it owns no Phaser objects, only counts, timers-in-ms, and its callback — so its behavior is unit-testable in Node (T1). Each `Enemy` updates its own progress along the path data with the same delta (G27) and draws itself; map rendering (path band, marks, ground) stays in `GameScene`, separate from movement (A2). When the last enemy exits, the manager counts it as escaped (G28) and closes the wave (G31).
+
 Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.
 
-Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries `data-scene` (the active scene key) and `data-game-status` (the manager's status) — a test seam the e2e smoke test waits on (T3), projected from the scene manager and the state events, not a copy of state.
+Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), and the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies` — all projected from the scene manager and the state events, not copies of state (Q5, G17).
