@@ -5,6 +5,7 @@ import {
   DESIGN_WIDTH,
   ENEMY,
   GROUND,
+  GROUND_SHADOW,
   INK,
   PAGE_BG,
   PATH,
@@ -25,6 +26,7 @@ describe('palette tokens (V2)', () => {
     expect(PAGE_BG).toBe('#14161c');
     expect(INK).toBe('#262b33');
     expect(GROUND).toBe('#4f7a58');
+    expect(GROUND_SHADOW).toBe('#3f6649');
     expect(PATH).toBe('#c9a86a');
     expect(TOWER).toBe('#6d8fb3');
     expect(ENEMY).toBe('#c9553e');

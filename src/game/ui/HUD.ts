@@ -1,16 +1,28 @@
 import Phaser from 'phaser';
-import { CURRENCY_CHANGED, HEALTH_CHANGED, WAVE_CHANGED } from '../events/GameEvents.js';
+import {
+  CURRENCY_CHANGED,
+  HEALTH_CHANGED,
+  WAVE_CHANGED,
+  WAVE_STATE_CHANGED,
+} from '../events/GameEvents.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
 import { ACCENT, DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 
 // G16–G20: the fixed top bar, screen-relative (G18). It reads the manager's
 // state on each event and keeps no copy (G17, Q5). The pause button toggles
-// the manager's state (G14); the MVP battlefield runs no gameplay updates, so
-// no scene pausing is needed (G15 — see the plan's Phase 4 correction).
+// the manager's state (G14); the Start Wave button starts the test wave
+// (G32–G34) and is disabled while a wave is active.
 export class HUD {
   private static readonly BAR_HEIGHT = 48; // three 16px cells (V4)
   private static readonly BUTTON = 44; // ≥ 44×44 hit area (G19)
+  // G32: the Start Wave button, 184×44 (hit area ≥44×44), centered in the bar
+  // to the left of pause — the mockup's geometry, the spec's hit area wins.
+  private static readonly START_WAVE_X = 788;
+  private static readonly START_WAVE_W = 184;
+  private static readonly START_WAVE_H = 44;
+  // The pressed variant of accent (V2: "pressed: darker fill"), as on Play.
+  private static readonly PRESSED = '#b8933f';
   // V5. Quoted: Phaser joins the font string unquoted (TextStyle._font) and
   // canvas font shorthand rejects unquoted multi-word families.
   private static readonly FONT = '"Press Start 2P"';
@@ -22,6 +34,9 @@ export class HUD {
   private waveText: Phaser.GameObjects.Text;
   private button: Phaser.GameObjects.Rectangle;
   private glyph: Phaser.GameObjects.Rectangle[];
+  private startWaveButton: Phaser.GameObjects.Rectangle;
+  private startWaveLabel: Phaser.GameObjects.Text;
+  private startWaveHeld = false;
 
   constructor(scene: Phaser.Scene, manager: GameStateManager) {
     this.scene = scene;
@@ -61,10 +76,27 @@ export class HUD {
     this.button.on('pointerup', () => this.setPressed(false));
     this.button.on('pointerupoutside', () => this.setPressed(false));
 
+    // G32: Start Wave, left of pause — primary style, ink label (V2).
+    const sx = HUD.START_WAVE_X;
+    this.startWaveButton = scene.add
+      .rectangle(sx, y, HUD.START_WAVE_W, HUD.START_WAVE_H, hexColor(ACCENT))
+      .setStrokeStyle(2, hexColor(INK));
+    this.startWaveLabel = scene.add
+      .text(sx, y, 'Start Wave', { fontFamily: HUD.FONT, fontSize: '16px', color: INK })
+      .setOrigin(0.5);
+    this.startWaveButton.setInteractive({ useHandCursor: true });
+    this.startWaveButton.on('pointerdown', () => this.startWaveDown());
+    this.startWaveButton.on('pointerup', () => this.startWaveUp());
+    this.startWaveButton.on('pointerupoutside', () => this.startWaveUp());
+
     this.refresh();
+    this.applyStartWaveState();
     manager.on(HEALTH_CHANGED, this.refresh);
     manager.on(CURRENCY_CHANGED, this.refresh);
     manager.on(WAVE_CHANGED, this.refresh);
+    // G17: the button's enabled/disabled state comes from the wave event,
+    // never a local copy of the state (Q5).
+    manager.on(WAVE_STATE_CHANGED, this.applyStartWaveState);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe());
   }
 
@@ -97,10 +129,41 @@ export class HUD {
     for (const g of this.glyph) g.setFillStyle(hexColor(pressed ? INK : UI_TEXT));
   }
 
+  // G33: a press on the enabled button starts the wave; the manager itself
+  // no-ops while a wave is active, so a duplicate press can never reset it.
+  // G34: while the wave is active the button is disabled and gives no pressed
+  // response — the disabled look is the "wave in progress" indication.
+  private startWaveDown(): void {
+    if (this.manager.state.waveActive) return; // disabled: no pressed response
+    this.startWaveHeld = true;
+    this.manager.startWave();
+    this.applyStartWaveState();
+  }
+
+  private startWaveUp(): void {
+    this.startWaveHeld = false;
+    this.applyStartWaveState();
+  }
+
+  // G34: three states — normal (accent/ink), pressed (darker fill, 2px
+  // down-shift, held while the pointer is down), disabled while a wave is
+  // active (ui-bg fill, ui-text label). Read fresh from state, never copied
+  // (G17, Q5).
+  private readonly applyStartWaveState = (): void => {
+    const held = this.startWaveHeld;
+    const disabled = this.manager.state.waveActive && !held;
+    const y = HUD.BAR_HEIGHT / 2 + (held ? 2 : 0);
+    this.startWaveButton.setFillStyle(hexColor(held ? HUD.PRESSED : disabled ? UI_BG : ACCENT));
+    this.startWaveButton.y = y;
+    this.startWaveLabel.setColor(disabled ? UI_TEXT : INK);
+    this.startWaveLabel.y = y;
+  };
+
   // A5: the manager outlives the scene, so its listeners are removed on shutdown.
   private unsubscribe(): void {
     this.manager.off(HEALTH_CHANGED, this.refresh);
     this.manager.off(CURRENCY_CHANGED, this.refresh);
     this.manager.off(WAVE_CHANGED, this.refresh);
+    this.manager.off(WAVE_STATE_CHANGED, this.applyStartWaveState);
   }
 }

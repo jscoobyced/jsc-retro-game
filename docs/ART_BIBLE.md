@@ -12,17 +12,18 @@ No smooth gradients, no blur, no anti-aliased vector look, no photographic textu
 
 The only colors the game uses. Defined here and mirrored in `src/game/utils/constants.ts` (A4).
 
-| Token     | Hex       | Role                                           |
-| --------- | --------- | ---------------------------------------------- |
-| `page-bg` | `#14161c` | page background, letterbox, overlays' backdrop |
-| `ink`     | `#262b33` | outlines, borders, text on accent              |
-| `ground`  | `#4f7a58` | battlefield background                         |
-| `path`    | `#c9a86a` | enemy path                                     |
-| `tower`   | `#6d8fb3` | placeholder tower                              |
-| `enemy`   | `#c9553e` | placeholder enemy                              |
-| `ui-bg`   | `#2b2f3a` | HUD panels, rotate prompt overlay              |
-| `ui-text` | `#e8e6df` | labels and values                              |
-| `accent`  | `#e5b94f` | primary buttons (Play)                         |
+| Token           | Hex       | Role                                               |
+| --------------- | --------- | -------------------------------------------------- |
+| `page-bg`       | `#14161c` | page background, letterbox, overlays' backdrop     |
+| `ink`           | `#262b33` | outlines, borders, text on accent                  |
+| `ground`        | `#4f7a58` | battlefield background                             |
+| `ground-shadow` | `#3f6649` | terrain cluster tone — the single shadow tone (V6) |
+| `path`          | `#c9a86a` | enemy path                                         |
+| `tower`         | `#6d8fb3` | placeholder tower                                  |
+| `enemy`         | `#c9553e` | placeholder enemy                                  |
+| `ui-bg`         | `#2b2f3a` | HUD panels, rotate prompt overlay                  |
+| `ui-text`       | `#e8e6df` | labels and values                                  |
+| `accent`        | `#e5b94f` | primary buttons (Play)                             |
 
 Rules:
 

@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 import './styles/main.css';
 import { gameConfig } from './game/config/game.config.js';
-import { STATUS_CHANGED, type StatusChangedPayload } from './game/events/GameEvents.js';
+import {
+  STATUS_CHANGED,
+  WAVE_STATE_CHANGED,
+  type StatusChangedPayload,
+  type WaveStateChangedPayload,
+} from './game/events/GameEvents.js';
 import { GameStateManager } from './game/managers/GameStateManager.js';
 
 // The single source of truth, created once and handed to scenes through the
@@ -27,6 +32,22 @@ app.dataset.gameStatus = manager.state.status;
 manager.on(STATUS_CHANGED, (payload: StatusChangedPayload) => {
   app.dataset.gameStatus = payload.status;
 });
+
+// The four wave fields (G11, G13): projected on load and on every change.
+const syncWaveState = (payload: WaveStateChangedPayload): void => {
+  app.dataset.waveActive = String(payload.waveActive);
+  app.dataset.activeEnemies = String(payload.activeEnemies);
+  app.dataset.enemiesToSpawn = String(payload.enemiesToSpawn);
+  app.dataset.escapedEnemies = String(payload.escapedEnemies);
+};
+const s0 = manager.state;
+syncWaveState({
+  waveActive: s0.waveActive,
+  activeEnemies: s0.activeEnemies,
+  enemiesToSpawn: s0.enemiesToSpawn,
+  escapedEnemies: s0.escapedEnemies,
+});
+manager.on(WAVE_STATE_CHANGED, syncWaveState);
 
 // Rotate prompt (G21): a page-level DOM overlay over whatever scene is active.
 // It lives here, not in a scene, because index.html owns only the canvas

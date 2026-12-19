@@ -2,10 +2,14 @@
 // Pure TypeScript on purpose: no Phaser import, so unit tests run in Node (T1, A9).
 import {
   STATUS_CHANGED,
+  WAVE_CHANGED,
+  WAVE_STATE_CHANGED,
   type GameEventMap,
   type GameListener,
   type GameStatus,
+  type WaveStateChangedPayload,
 } from '../events/GameEvents.js';
+import { WAVE_SIZE } from '../data/enemy.js';
 
 export interface GameState {
   playerHealth: number;
@@ -13,6 +17,10 @@ export interface GameState {
   wave: number;
   status: GameStatus;
   paused: boolean;
+  waveActive: boolean;
+  activeEnemies: number;
+  enemiesToSpawn: number;
+  escapedEnemies: number;
 }
 
 // GameListener<never> accepts any event's listener (never is the bottom of the
@@ -50,6 +58,10 @@ export class GameStateManager {
     wave: 1,
     status: 'MENU',
     paused: false,
+    waveActive: false,
+    activeEnemies: 0,
+    enemiesToSpawn: 0,
+    escapedEnemies: 0,
   };
 
   private readonly events = new Emitter();
@@ -97,5 +109,43 @@ export class GameStateManager {
       status: this.currentState.status,
       paused: this.currentState.paused,
     });
+  }
+
+  // Starts the test wave (G33): a no-op while one is active.
+  startWave(): void {
+    if (this.currentState.waveActive) return;
+    this.currentState.waveActive = true;
+    this.currentState.enemiesToSpawn = WAVE_SIZE;
+    this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+  }
+
+  // Called by the spawner when an enemy leaves the entrance (G29, G13).
+  enemySpawned(): void {
+    this.currentState.enemiesToSpawn -= 1;
+    this.currentState.activeEnemies += 1;
+    this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+  }
+
+  // Called when an enemy reaches the exit (G28, G13). When the to-spawn
+  // count and the active count both reach zero the wave completes (G31).
+  enemyEscaped(): void {
+    this.currentState.activeEnemies -= 1;
+    this.currentState.escapedEnemies += 1;
+    if (this.currentState.enemiesToSpawn === 0 && this.currentState.activeEnemies === 0) {
+      this.currentState.waveActive = false;
+      this.currentState.wave += 1;
+      this.events.emit(WAVE_CHANGED, { wave: this.currentState.wave });
+    }
+    this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+  }
+
+  private waveState(): WaveStateChangedPayload {
+    const s = this.currentState;
+    return {
+      waveActive: s.waveActive,
+      activeEnemies: s.activeEnemies,
+      enemiesToSpawn: s.enemiesToSpawn,
+      escapedEnemies: s.escapedEnemies,
+    };
   }
 }
