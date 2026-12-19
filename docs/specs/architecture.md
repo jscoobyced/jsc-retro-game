@@ -4,16 +4,16 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ## Rules
 
-- **A1.** Strict TypeScript; no `any`. Composition over inheritance. Scenes orchestrate only — they create objects, register input, subscribe to events, and clean up; gameplay rules live in systems and entities (the spawner and the Enemy, G29, G24), and battlefield visuals stay inside `GameScene` and the HUD.
+- **A1.** Strict TypeScript; no `any`. Composition over inheritance. Scenes orchestrate only — they create objects, register input, subscribe to events, and clean up; gameplay rules live in systems and entities (the spawner, the PlacementSystem, and the Enemy and Tower, G29, G40, G24, G37), and battlefield visuals stay inside `GameScene` and its UI components.
 - **A2.** One responsibility per module. No module both draws and owns state; no module both handles input and applies rules.
 - **A3.** Explicit dependencies: no module-level mutable globals. `GameStateManager` is created once in `main.ts` and handed to scenes through the Phaser registry. No circular imports.
-- **A4.** Data-driven: balance values belong in typed data modules (none in the MVP). The MVP's only constants — design size and the palette tokens code needs — live in `utils/constants.ts` with names.
+- **A4.** Data-driven: balance values belong in typed data modules (`data/enemy.ts`, `data/tower.ts`). The constants the code needs — design size and the palette tokens — live in `utils/constants.ts` with names.
 - **A5.** Typed events: event names and payload types are defined once in `events/GameEvents.ts`. Listeners are removed when their owning scene shuts down; scene restarts never register duplicates.
 - **A6.** Scene lifecycle: every scene cleans up its listeners, timers, and references on shutdown and keeps no stale references to destroyed objects.
 - **A7.** One Phaser canvas fills its container in `index.html` (`#app`). The page never scrolls and never shows text selection during play. CSS owns the page level; Phaser owns everything inside the canvas.
 - **A8.** The game renders into a fixed design resolution of 960×540 (16:9), scaled to fit the container and letterboxed with the page background. `roundPixels` is on and pixel-art rendering settings apply (V4).
 - **A9.** The only runtime dependency is Phaser. Any other dependency needs a reason in the plan (see `docs/TECH_STACK.md`).
-- **A10.** The `systems/`, `entities/`, `data/` folders exist from the battlefield change and hold exactly the modules the battlefield needs (see the file tree). The tower entity and the tower selection panel are deliberately absent: tower placement is a later phase, and empty abstractions are not created for it.
+- **A10.** The `systems/`, `entities/`, `data/` folders hold exactly the modules the battlefield and tower placement need (see the file tree). Empty abstractions are still not created for later phases.
 
 ## File tree
 
@@ -29,20 +29,24 @@ src/
       BootScene.ts            # G1
       PreloadScene.ts         # G2
       MainMenuScene.ts        # G3
-      GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks, tower), spawner and HUD wiring
+      GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks, tower), spawner, placement and HUD wiring
     data/
       path.ts                 # battlefield waypoints, ordered entrance → exit (G22)
       enemy.ts                # basic enemy config: health, speed, size; wave size, spawn interval (G25, G30)
+      tower.ts                # Basic Tower config: id, name, cost, damage, range, attack speed, description (G36)
     entities/
       Enemy.ts                # G24–G28: sprite + health bar, path-movement update
+      Tower.ts                # G37: placeholder square, selection state, the range circle
     systems/
       WaveSpawner.ts          # G29–G31: spawn timing, active-enemy collection, wave completion (no Phaser import: unit-testable)
+      PlacementSystem.ts      # G40–G41: validity (footprint vs bounds, path band, towers, blocked areas) and the place/cancel flow (no Phaser import: unit-testable)
     managers/
-      GameStateManager.ts     # the single source of truth (G11–G15)
+      GameStateManager.ts     # the single source of truth (G11–G15, G43)
     ui/
       HUD.ts                  # health, currency, wave, Start Wave button, pause button (G16–G20, G32–G34)
+      TowerSelectionPanel.ts  # G38, G39: the panel, the ghost preview, the Cancel button
     events/
-      GameEvents.ts           # typed event names and payload types (A5, G13)
+      GameEvents.ts           # typed event names and payload types (A5, G13) — plus TOWER_TYPE_SELECTED, TOWER_PLACED, TOWER_SELECTED (G43)
     utils/
       path.ts                 # G23: pure path math — total length, position + facing at a distance
       constants.ts            # design size and palette tokens (A4)
@@ -53,11 +57,13 @@ tests/
     game-state.test.ts
     constants.test.ts
     color.test.ts
-    path.test.ts            # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
-    wave-spawner.test.ts    # G29–G31: spawn interval, no burst, no duplicate start, wave completion
+    path.test.ts              # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
+    wave-spawner.test.ts      # G29–G31: spawn interval, no burst, no duplicate start, wave completion
+    placement.test.ts         # G36: Basic Tower config values; G40: validity per rule — valid terrain, off-field, path overlap, tower overlap, footprint boundaries, blocked area
   e2e/
     smoke.spec.ts
-    battlefield.spec.ts     # T3: scene loads, Start Wave tap starts the wave, enemies spawn and exit, wave completes
+    battlefield.spec.ts       # T3: scene loads, Start Wave tap starts the wave, enemies spawn and exit, wave completes
+    placement.spec.ts         # T3: panel tap enters placement mode, valid tap places one tower, invalid tap places none, cancel exits
   helpers/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/
@@ -77,6 +83,8 @@ Input flows one way: a pointer event hits a scene or the HUD, which calls an exp
 
 The wave flows the same way: a Start Wave press calls `startWave()` on the manager (G33); the manager marks the wave active and sets the to-spawn count (G13); the scene's `WaveSpawner` then ticks with the scene's delta each frame, spawning one `Enemy` per interval through a callback the scene provides (G29). The spawner itself is pure TypeScript — it owns no Phaser objects, only counts, timers-in-ms, and its callback — so its behavior is unit-testable in Node (T1). Each `Enemy` updates its own progress along the path data with the same delta (G27) and draws itself; map rendering (path band, marks, ground) stays in `GameScene`, separate from movement (A2). When the last enemy exits, the manager counts it as escaped (G28) and closes the wave (G31).
 
+Placement flows the same way: a tap on the tower panel calls the manager's type-selection method (G39), which emits `TOWER_TYPE_SELECTED` and the panel starts the ghost. The scene's pointer logic converts screen coordinates to world coordinates through the camera (the fixed 960×540 design resolution, A8) and asks the `PlacementSystem` for the validity of the snapped position — the system owns the rules (G40) and returns one typed result; the scene renders the ghost state from it (A2). A tap on valid terrain calls the manager's place method, which records the tower in the state and emits `TOWER_PLACED`; the scene then creates the `Tower` entity (G37). Cancellation and placed-tower selection follow the same manager-method → event → render path (G41, G42). `PlacementSystem` is pure TypeScript — no Phaser objects — so its rules are unit-testable in Node (T1).
+
 Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.
 
-Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), and the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies` — all projected from the scene manager and the state events, not copies of state (Q5, G17).
+Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies`, and the placement state: `data-placed-towers` (count), `data-placement-active` (boolean) — all projected from the scene manager and the state events, not copies of state (Q5, G17).
