@@ -104,10 +104,10 @@ step "Checking Docker Compose configuration"
 if [ ! -f ./opencode/docker-compose.yml ]; then
   cat <<EOF > ./opencode/docker-compose.yml
 services:
-  jsc-opencode-dev:
+  ${PROJECT_NAME}:
     image: jscdroiddev/jsc-opencode-dev:latest
-    container_name: jsc-opencode-dev
-    hostname: jsc-opencode-dev
+    container_name: ${PROJECT_NAME}
+    hostname: ${PROJECT_NAME}
     network_mode: "host"
     stdin_open: true
     tty: true
@@ -205,7 +205,7 @@ echo -e "${GREEN}🎉 Welcome to your OpenCode environment!${RESET}"
 echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
 echo ""
 
-docker compose "${COMPOSE_ARGS[@]}" exec jsc-opencode-dev bash
+docker compose "${COMPOSE_ARGS[@]}" exec ${PROJECT_NAME} bash
 
 # ─────────────────────────────────────────────
 # 🧹 Cleanup
