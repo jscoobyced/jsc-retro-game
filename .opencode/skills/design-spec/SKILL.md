@@ -18,7 +18,7 @@ description: Stage 2 (Design). Updates docs/spec.md and the area files in docs/s
 3. Wait for the owner's answers (headless: settle each as a careful developer would and note it under "Decisions" in the intent).
 4. Edit the spec and area files so they describe the **whole product as it will be after the merge**. Use [docs/ai-sdlc/templates/spec-area.md](docs/ai-sdlc/templates/spec-area.md) for any new area file, and add it to the index in `docs/spec.md`.
 5. A new requirement takes the **next free id**. An id in use never changes or moves.
-6. For UI work, make three different mockups as HTML in `docs/mockups/`, following the spec and the design system, screenshot each beside the HTML, let the owner choose, and record the choice and reasons under Chosen design.
+6. For UI work, make three different mockups as HTML in `docs/mockups/<screen>/` — one subfolder per key screen, from the start — following the spec and the design system, screenshot each beside the HTML, let the owner choose, and record the choice and reasons under Chosen design. The chosen mockup becomes `chosen-design.html` and `chosen-design-<screen>.png` in that subfolder (it never moves); delete the unchosen mockups.
 7. Check the spec against the intent's Problem, Constraints and Not in this change. The intent wins if they disagree.
 
 ## Output

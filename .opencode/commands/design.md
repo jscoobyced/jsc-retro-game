@@ -20,8 +20,8 @@ Answer each concern and ask the agent to update the spec. Then check the spec ag
 
 ## Choose the look (UI changes)
 
-Make three different mockups of <the key screens> as HTML files in docs/mockups/, following the spec and the design-system skill. Take a screenshot of each with the browser tool and save it beside the HTML.
+Make three different mockups of <the key screens> as HTML files in docs/mockups/<screen>/ (one subfolder per key screen), following the spec and the design-system skill. Take a screenshot of each with the browser tool and save it beside the HTML.
 
 Choose one, then:
 
-Record my choice of mockup, number <n>, and my reasons in docs/spec.md under Chosen design. Copy it to docs/mockups/chosen-design.html and chosen-design-<screen>.png.
+Record my choice of mockup, number <n>, and my reasons in docs/spec.md under Chosen design. Copy it to docs/mockups/<screen>/chosen-design.html and chosen-design-<screen>.png in its subfolder, and delete the unchosen mockups.
