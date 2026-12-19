@@ -12,15 +12,19 @@ import { hexColor } from '../utils/color.js';
 import { ACCENT, DESIGN_HEIGHT, ENEMY, INK, TOWER, UI_BG, UI_TEXT } from '../utils/constants.js';
 
 // G38–G39, G42: the bottom-left dock per the chosen mockup — the tower card
-// (230×64 at top-left (16, 460)) and the Cancel button (88×44 at top-left
-// (254, 470)). The card tap toggles placement for the Basic Tower; the ghost
+// (230px wide, 16px from the left and bottom edges, grown to fit its text)
+// and the Cancel button (88×44 at top-left (254, 480)). The card tap toggles
+// placement for the Basic Tower; the ghost
 // preview (G39) lives here too: the tower fill at 50% opacity with a valid
 // state (2px accent outline + ui-text check) or an invalid one (2px dashed
 // enemy outline + enemy cross) — never color alone (V3). On TOWER_SELECTED
 // the card surface switches to the information display (G42). The dock keeps
 // no copy of the state (G17, Q5).
 export class TowerSelectionPanel {
-  private static readonly CARD = { x: 16, y: DESIGN_HEIGHT - 16 - 64, w: 230, h: 64 };
+  // G38: the card is 230px wide and 16px from the left and bottom edges
+  // (bottom-anchored, like the mockup's dock) and grows to fit its text: the
+  // description starts 48px below the top edge and keeps 4px below it.
+  private static readonly CARD = { x: 16, w: 230, descTop: 48, padBottom: 4 };
   private static readonly CANCEL = { x: 254, y: DESIGN_HEIGHT - 16 - 44, w: 88, h: 44 };
   // V5. Quoted: Phaser joins the font string unquoted (TextStyle._font) and
   // canvas font shorthand rejects unquoted multi-word families.
@@ -28,6 +32,7 @@ export class TowerSelectionPanel {
 
   private readonly scene: Phaser.Scene;
   private readonly manager: GameStateManager;
+  private readonly cardBox: { x: number; y: number; w: number; h: number };
   private readonly card: Phaser.GameObjects.Rectangle;
   private readonly icon: Phaser.GameObjects.Rectangle;
   private readonly nameText: Phaser.GameObjects.Text;
@@ -43,7 +48,20 @@ export class TowerSelectionPanel {
   constructor(scene: Phaser.Scene, manager: GameStateManager) {
     this.scene = scene;
     this.manager = manager;
-    const { x, y, w, h } = TowerSelectionPanel.CARD;
+    const { x, w, descTop, padBottom } = TowerSelectionPanel.CARD;
+
+    // G38: measure the description first — the card grows to fit its text
+    // (the mockup's dock has no fixed card height).
+    const probe = scene.add
+      .text(0, 0, BASIC_TOWER.description, {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '11px',
+      })
+      .setWordWrapWidth(150);
+    const h = descTop + Math.ceil(probe.height) + padBottom;
+    probe.destroy();
+    this.cardBox = { x, y: DESIGN_HEIGHT - 16 - h, w, h };
+    const y = this.cardBox.y;
 
     // G38: the card — ui-bg surface, 2px border that switches ink ↔ accent
     // with the placement state (TOWER_TYPE_SELECTED).
@@ -69,10 +87,11 @@ export class TowerSelectionPanel {
       UI_TEXT,
       TowerSelectionPanel.FONT,
     );
-    // The mockup's .desc is 150px wide, so the description wraps to two lines.
+    // The mockup's .desc is 150px wide, so the description can wrap to two
+    // lines — the card height above already holds them.
     this.descText = this.text(
       x + 12 + 40 + 12,
-      y + 48,
+      y + descTop,
       BASIC_TOWER.description,
       11,
       UI_TEXT,
@@ -151,9 +170,7 @@ export class TowerSelectionPanel {
 
   // G35: the scene's pointer logic ignores any point inside the dock.
   isUiPoint(x: number, y: number): boolean {
-    return (
-      this.inZone(x, y, TowerSelectionPanel.CARD) || this.inZone(x, y, TowerSelectionPanel.CANCEL)
-    );
+    return this.inZone(x, y, this.cardBox) || this.inZone(x, y, TowerSelectionPanel.CANCEL);
   }
 
   private inZone(

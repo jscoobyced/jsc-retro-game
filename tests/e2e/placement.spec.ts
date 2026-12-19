@@ -7,7 +7,8 @@ import { expect, test } from '@playwright/test';
 const DESIGN = { width: 960, height: 540 };
 // Must match the Play button position in MainMenuScene.
 const PLAY_BUTTON = { x: DESIGN.width / 2, y: DESIGN.height / 2 + 60 };
-// Must match the card and Cancel centers in TowerSelectionPanel.
+// Must land inside the card (its height grows to fit the description, so its
+// center moves with the font metrics) and inside the Cancel button.
 const CARD = { x: 131, y: 492 };
 const CANCEL = { x: 298, y: 492 };
 // Open terrain below the bottom band — snaps to the grid cell at (512, 464).
