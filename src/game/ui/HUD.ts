@@ -9,12 +9,15 @@ import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
 import { ACCENT, DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 
+// G35: the bar's 48px extent (three 16px cells, V4) — exported so the scene
+// can exclude the bar from battlefield pointer input.
+export const HUD_BAR_HEIGHT = 48;
+
 // G16–G20: the fixed top bar, screen-relative (G18). It reads the manager's
 // state on each event and keeps no copy (G17, Q5). The pause button toggles
 // the manager's state (G14); the Start Wave button starts the test wave
 // (G32–G34) and is disabled while a wave is active.
 export class HUD {
-  private static readonly BAR_HEIGHT = 48; // three 16px cells (V4)
   private static readonly BUTTON = 44; // ≥ 44×44 hit area (G19)
   // G32: the Start Wave button, 184×44 (hit area ≥44×44), centered in the bar
   // to the left of pause — the mockup's geometry, the spec's hit area wins.
@@ -45,15 +48,15 @@ export class HUD {
     // G16, G18: the bar — ui-bg with a 2px ink bottom border (V2).
     scene.add.rectangle(
       DESIGN_WIDTH / 2,
-      HUD.BAR_HEIGHT / 2,
+      HUD_BAR_HEIGHT / 2,
       DESIGN_WIDTH,
-      HUD.BAR_HEIGHT,
+      HUD_BAR_HEIGHT,
       hexColor(UI_BG),
     );
-    scene.add.rectangle(DESIGN_WIDTH / 2, HUD.BAR_HEIGHT - 1, DESIGN_WIDTH, 2, hexColor(INK));
+    scene.add.rectangle(DESIGN_WIDTH / 2, HUD_BAR_HEIGHT - 1, DESIGN_WIDTH, 2, hexColor(INK));
 
     // G16, G20: health, currency and wave, left to right, pixel font, integers.
-    const y = HUD.BAR_HEIGHT / 2;
+    const y = HUD_BAR_HEIGHT / 2;
     this.healthText = this.stat(24, y);
     this.currencyText = this.stat(288, y);
     this.waveText = this.stat(576, y);
@@ -152,7 +155,7 @@ export class HUD {
   private readonly applyStartWaveState = (): void => {
     const held = this.startWaveHeld;
     const disabled = this.manager.state.waveActive && !held;
-    const y = HUD.BAR_HEIGHT / 2 + (held ? 2 : 0);
+    const y = HUD_BAR_HEIGHT / 2 + (held ? 2 : 0);
     this.startWaveButton.setFillStyle(hexColor(held ? HUD.PRESSED : disabled ? UI_BG : ACCENT));
     this.startWaveButton.y = y;
     this.startWaveLabel.setColor(disabled ? UI_TEXT : INK);

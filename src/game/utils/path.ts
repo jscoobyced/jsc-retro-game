@@ -87,3 +87,79 @@ export const bandOutline = (points: readonly PathPoint[], halfWidth: number): Pa
   outline.push(offset(points[0], left[0]));
   return outline;
 };
+
+// An axis-aligned rectangle in world coordinates (left, top, width, height).
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Strictly-inside tests: a point on a boundary is not inside, so
+// edge-adjacent, gapless shapes do not overlap.
+const strictlyInsideRect = (p: PathPoint, r: Rect): boolean =>
+  p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
+
+const strictlyInsidePolygon = (polygon: readonly PathPoint[], p: PathPoint): boolean => {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i];
+    const b = polygon[j];
+    // Horizontal edges never straddle the horizontal ray, which also keeps
+    // the division below safe.
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+};
+
+// Proper crossing of two axis-aligned segments: they cross at a point in the
+// interior of both. Touching at endpoints is not a crossing.
+const crosses = (h: PathPoint, hEnd: PathPoint, v: PathPoint, vEnd: PathPoint): boolean => {
+  if (h.y !== hEnd.y || v.x !== vEnd.x) return false;
+  const hy = h.y;
+  const vx = v.x;
+  return (
+    Math.min(h.x, hEnd.x) < vx &&
+    vx < Math.max(h.x, hEnd.x) &&
+    Math.min(v.y, vEnd.y) < hy &&
+    hy < Math.max(v.y, vEnd.y)
+  );
+};
+
+// G7, G40: true when the axis-aligned rect (the tower footprint) overlaps the
+// path band — positive-area intersection, tested against the exact band
+// polygon (bandOutline), which fills the outer corner squares at turns.
+export const bandIntersectsRect = (
+  points: readonly PathPoint[],
+  halfWidth: number,
+  rect: Rect,
+): boolean => {
+  const polygon = bandOutline(points, halfWidth);
+  const center: PathPoint = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+  if (strictlyInsidePolygon(polygon, center)) return true;
+  for (const p of polygon) if (strictlyInsideRect(p, rect)) return true;
+  const corners = [
+    { x: rect.x, y: rect.y },
+    { x: rect.x + rect.w, y: rect.y },
+    { x: rect.x + rect.w, y: rect.y + rect.h },
+    { x: rect.x, y: rect.y + rect.h },
+  ];
+  for (const c of corners) if (strictlyInsidePolygon(polygon, c)) return true;
+  const rectEdges = [
+    [corners[0], corners[1]],
+    [corners[1], corners[2]],
+    [corners[2], corners[3]],
+    [corners[3], corners[0]],
+  ] as const;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    for (const [c, d] of rectEdges) {
+      if (crosses(a, b, c, d) || crosses(c, d, a, b)) return true;
+    }
+  }
+  return false;
+};

@@ -1,8 +1,19 @@
 import Phaser from 'phaser';
 import { BASIC_ENEMY } from '../data/enemy.js';
-import { PATH_POINTS } from '../data/path.js';
+import { BLOCKED_AREAS, PATH_POINTS } from '../data/path.js';
+import { TOWER_TYPES } from '../data/tower.js';
+import {
+  TOWER_PLACED,
+  TOWER_SELECTED,
+  TOWER_TYPE_SELECTED,
+  type TowerPlacedPayload,
+  type TowerSelectedPayload,
+  type TowerTypeSelectedPayload,
+} from '../events/GameEvents.js';
 import { Enemy } from '../entities/Enemy.js';
+import { Tower, TOWER_SIZE } from '../entities/Tower.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
+import { PlacementSystem } from '../systems/PlacementSystem.js';
 import { WaveSpawner } from '../systems/WaveSpawner.js';
 import { hexColor } from '../utils/color.js';
 import {
@@ -15,10 +26,15 @@ import {
   TOWER,
 } from '../utils/constants.js';
 import { bandOutline } from '../utils/path.js';
-import { HUD } from '../ui/HUD.js';
+import { HUD, HUD_BAR_HEIGHT } from '../ui/HUD.js';
+import { TowerSelectionPanel } from '../ui/TowerSelectionPanel.js';
 
 // G7: the band is 48px wide (three 16px cells, V4) — ±24 from the centerline.
 const BAND_HALF_WIDTH = 24;
+
+// V4: the 16px pixel grid the ghost snaps to (G39).
+const GRID = 16;
+const snap = (v: number): number => Math.round(v / GRID) * GRID;
 
 // G6: the 13 terrain clusters from the chosen mockup — 16px pixel clusters in
 // the single shadow tone (V6); none of them touch the path band.
@@ -42,6 +58,12 @@ const TERRAIN_CLUSTERS: Array<{ x: number; y: number; w: number }> = [
 // spawner and the enemies, which this scene drives from update().
 export default class GameScene extends Phaser.Scene {
   private spawner: WaveSpawner | null = null;
+  // Assigned in create() — before any input event or listener can fire.
+  private placement!: PlacementSystem;
+  private panel!: TowerSelectionPanel;
+  private towers = new Map<number, Tower>();
+  // Reused for every pointer→world conversion (no per-event allocation).
+  private readonly worldPoint = new Phaser.Math.Vector2();
 
   constructor() {
     super('GameScene');
@@ -58,7 +80,23 @@ export default class GameScene extends Phaser.Scene {
       });
       return enemy;
     });
+    // G40: the rules layer — the static path definition, the design-resolution
+    // bounds and the map's blocked areas.
+    this.placement = new PlacementSystem({
+      pathPoints: PATH_POINTS,
+      bandHalfWidth: BAND_HALF_WIDTH,
+      bounds: { width: DESIGN_WIDTH, height: DESIGN_HEIGHT },
+      blockedAreas: BLOCKED_AREAS,
+    });
+    this.panel = new TowerSelectionPanel(this, manager);
     new HUD(this, manager);
+    // G35, G39–G42: the pointer and keyboard input flow.
+    this.input.on('pointermove', this.onPointerMove);
+    this.input.on('pointerdown', this.onPointerDown);
+    this.input.keyboard?.on('keydown-ESC', this.onEscape);
+    manager.on(TOWER_PLACED, this.onTowerPlaced);
+    manager.on(TOWER_SELECTED, this.onTowerSelected);
+    manager.on(TOWER_TYPE_SELECTED, this.onTypeSelected);
   }
 
   update(_time: number, delta: number): void {
@@ -72,13 +110,100 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  // A6: the spawner owns the live enemies; the scene drops both on shutdown.
+  // A5/A6: drop every listener and live object the scene created. The panel
+  // removes its own manager listeners on its SHUTDOWN subscription.
   shutdown(): void {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    manager.off(TOWER_PLACED, this.onTowerPlaced);
+    manager.off(TOWER_SELECTED, this.onTowerSelected);
+    manager.off(TOWER_TYPE_SELECTED, this.onTypeSelected);
+    this.input.off('pointermove', this.onPointerMove);
+    this.input.off('pointerdown', this.onPointerDown);
+    this.input.keyboard?.off('keydown-ESC', this.onEscape);
+    for (const tower of this.towers.values()) {
+      tower.destroy();
+    }
+    this.towers.clear();
     for (const enemy of this.spawner?.activeEnemies ?? []) {
       enemy.destroy();
     }
     this.spawner = null;
   }
+
+  // G39: while placing, the ghost follows the pointer, snapped to the 16px
+  // grid, showing the validation under it. Battlefield input applies only
+  // while PLAYING — while paused the ghost stays put.
+  private readonly onPointerMove = (pointer: Phaser.Input.Pointer): void => {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    const s = manager.state;
+    if (!s.placementActive || s.status !== 'PLAYING') return;
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.worldPoint);
+    const x = snap(world.x);
+    const y = snap(world.y);
+    const valid = this.placement.canPlace(x, y, TOWER_SIZE, s.placedTowers);
+    this.panel.moveGhost(x, y, valid);
+  };
+
+  // G35, G41, G42: a tap inside the HUD bar or the dock never reaches the
+  // battlefield; while placing, a valid point places the tower, an invalid
+  // one does nothing (the ghost there is the invalid feedback); when not
+  // placing, a point on a tower selects it and any other point dismisses.
+  private readonly onPointerDown = (pointer: Phaser.Input.Pointer): void => {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    const s = manager.state;
+    if (s.status !== 'PLAYING') return; // G39, G14: paused ignores battlefield taps
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.worldPoint);
+    if (world.y < HUD_BAR_HEIGHT) return;
+    if (this.panel.isUiPoint(world.x, world.y)) return;
+    if (s.placementActive) {
+      const x = snap(world.x);
+      const y = snap(world.y);
+      const valid = this.placement.canPlace(x, y, TOWER_SIZE, s.placedTowers);
+      // A touch tap has no prior pointermove: the tap itself positions the ghost.
+      this.panel.moveGhost(x, y, valid);
+      if (valid && s.selectedTowerType !== null) {
+        manager.placeTower(s.selectedTowerType, x, y);
+      }
+    } else {
+      const hit = s.placedTowers.find(
+        (t) =>
+          Math.abs(world.x - t.x) <= TOWER_SIZE / 2 && Math.abs(world.y - t.y) <= TOWER_SIZE / 2,
+      );
+      manager.selectTower(hit ? hit.id : null);
+    }
+  };
+
+  // G39: Escape on a keyboard ends placement mode.
+  private readonly onEscape = (): void => {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    if (manager.state.placementActive) {
+      manager.selectTowerType(null);
+    }
+  };
+
+  // G37, G43: the live Tower objects live in the scene; the state holds the data.
+  private readonly onTowerPlaced = (payload: TowerPlacedPayload): void => {
+    const config = TOWER_TYPES.find((c) => c.id === payload.tower.type);
+    if (config) {
+      this.towers.set(payload.tower.id, new Tower(this, config, payload.tower.x, payload.tower.y));
+    }
+  };
+
+  // G42: the highlight + range circle apply to exactly one entity.
+  private readonly onTowerSelected = (payload: TowerSelectedPayload): void => {
+    for (const [id, tower] of this.towers) {
+      tower.setSelected(id === payload.id);
+    }
+  };
+
+  // Invariant: placement mode and placed-tower selection are never active at
+  // the same time — entering placement clears a tower selection.
+  private readonly onTypeSelected = (payload: TowerTypeSelectedPayload): void => {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    if (payload.type !== null && manager.state.selectedTowerId !== null) {
+      manager.selectTower(null);
+    }
+  };
 
   private buildBattlefield(): void {
     // G6: the ground covers the whole design resolution.

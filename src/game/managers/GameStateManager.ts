@@ -1,12 +1,16 @@
-// The single source of truth for game state (G11–G15).
+// The single source of truth for game state (G11–G15, G43).
 // Pure TypeScript on purpose: no Phaser import, so unit tests run in Node (T1, A9).
 import {
   STATUS_CHANGED,
+  TOWER_PLACED,
+  TOWER_SELECTED,
+  TOWER_TYPE_SELECTED,
   WAVE_CHANGED,
   WAVE_STATE_CHANGED,
   type GameEventMap,
   type GameListener,
   type GameStatus,
+  type PlacedTower,
   type WaveStateChangedPayload,
 } from '../events/GameEvents.js';
 import { WAVE_SIZE } from '../data/enemy.js';
@@ -21,6 +25,10 @@ export interface GameState {
   activeEnemies: number;
   enemiesToSpawn: number;
   escapedEnemies: number;
+  placedTowers: PlacedTower[];
+  selectedTowerType: string | null;
+  selectedTowerId: number | null;
+  placementActive: boolean;
 }
 
 // GameListener<never> accepts any event's listener (never is the bottom of the
@@ -62,6 +70,10 @@ export class GameStateManager {
     activeEnemies: 0,
     enemiesToSpawn: 0,
     escapedEnemies: 0,
+    placedTowers: [],
+    selectedTowerType: null,
+    selectedTowerId: null,
+    placementActive: false,
   };
 
   private readonly events = new Emitter();
@@ -137,6 +149,49 @@ export class GameStateManager {
       this.events.emit(WAVE_CHANGED, { wave: this.currentState.wave });
     }
     this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+  }
+
+  // G39, G43: enter or leave placement mode. A re-select of the active type
+  // toggles it off; null cancels. A null while nothing is selected is a
+  // silent no-op. The scene keeps placement mode and placed-tower selection
+  // exclusive; the manager does not enforce that invariant.
+  selectTowerType(type: string | null): void {
+    const s = this.currentState;
+    const next = type !== null && type === s.selectedTowerType ? null : type;
+    if (next === s.selectedTowerType) return;
+    s.selectedTowerType = next;
+    s.placementActive = next !== null;
+    this.events.emit(TOWER_TYPE_SELECTED, { type: next });
+  }
+
+  // G41, G43: record a placed tower. A no-op returning null unless placement
+  // is active for that type. Emits TOWER_PLACED and then TOWER_TYPE_SELECTED
+  // (none) so a single panel listener handles every placement exit.
+  placeTower(type: string, x: number, y: number): PlacedTower | null {
+    const s = this.currentState;
+    if (!s.placementActive || s.selectedTowerType !== type) return null;
+    const tower: PlacedTower = {
+      id: s.placedTowers.length + 1,
+      type,
+      x,
+      y,
+      level: 1,
+    };
+    s.placedTowers = [...s.placedTowers, tower];
+    s.selectedTowerType = null;
+    s.placementActive = false;
+    this.events.emit(TOWER_PLACED, { tower });
+    this.events.emit(TOWER_TYPE_SELECTED, { type: null });
+    return tower;
+  }
+
+  // G42, G43: select a placed tower, or null to dismiss. A duplicate
+  // selection emits nothing.
+  selectTower(id: number | null): void {
+    const s = this.currentState;
+    if (id === s.selectedTowerId) return;
+    s.selectedTowerId = id;
+    this.events.emit(TOWER_SELECTED, { id });
   }
 
   private waveState(): WaveStateChangedPayload {

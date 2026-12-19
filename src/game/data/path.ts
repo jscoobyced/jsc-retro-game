@@ -11,3 +11,14 @@ export const PATH_POINTS: PathPoint[] = [
   { x: 140, y: 380 },
   { x: 960, y: 380 },
 ];
+
+// G40: map areas explicitly marked blocked. The current map marks none, but
+// the placement validation respects the data.
+export interface BlockedArea {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const BLOCKED_AREAS: BlockedArea[] = [];

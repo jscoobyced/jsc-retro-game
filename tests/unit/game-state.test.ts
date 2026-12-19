@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   CURRENCY_CHANGED,
   STATUS_CHANGED,
+  TOWER_PLACED,
+  TOWER_SELECTED,
+  TOWER_TYPE_SELECTED,
   WAVE_CHANGED,
   WAVE_STATE_CHANGED,
   type GameEventMap,
@@ -19,6 +22,10 @@ const INITIAL = {
   activeEnemies: 0,
   enemiesToSpawn: 0,
   escapedEnemies: 0,
+  placedTowers: [],
+  selectedTowerType: null,
+  selectedTowerId: null,
+  placementActive: false,
 };
 
 type StatusEvents = GameEventMap[typeof STATUS_CHANGED][];
@@ -198,6 +205,141 @@ describe('wave state (G11–G13, G31, G33)', () => {
 
     // The wave number must not increment for an escape outside a wave.
     expect(waveNumberEvents).toEqual([]);
+    expect(manager.state.wave).toBe(1);
+  });
+});
+
+describe('placement state (G12, G13, G43)', () => {
+  it('has the initial placement fields (G12)', () => {
+    const manager = new GameStateManager();
+
+    expect(manager.state).toMatchObject({
+      placedTowers: [],
+      selectedTowerType: null,
+      selectedTowerId: null,
+      placementActive: false,
+    });
+  });
+
+  it('selectTowerType() enters placement mode and emits the type (G43)', () => {
+    const manager = new GameStateManager();
+    const events: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_TYPE_SELECTED, (payload) => events.push(payload));
+
+    manager.selectTowerType('basic');
+
+    expect(manager.state.selectedTowerType).toBe('basic');
+    expect(manager.state.placementActive).toBe(true);
+    expect(events).toEqual([{ type: 'basic' }]);
+  });
+
+  it('a re-select of the active type toggles placement off (G39)', () => {
+    const manager = new GameStateManager();
+    const events: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_TYPE_SELECTED, (payload) => events.push(payload));
+
+    manager.selectTowerType('basic');
+    manager.selectTowerType('basic');
+
+    expect(manager.state.selectedTowerType).toBe(null);
+    expect(manager.state.placementActive).toBe(false);
+    expect(events).toEqual([{ type: 'basic' }, { type: null }]);
+  });
+
+  it('null cancels placement; a null when nothing is selected emits nothing (G43, unhappy path)', () => {
+    const manager = new GameStateManager();
+    const events: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_TYPE_SELECTED, (payload) => events.push(payload));
+
+    manager.selectTowerType(null); // no-op: nothing selected
+    expect(events).toEqual([]);
+
+    manager.selectTowerType('basic');
+    manager.selectTowerType(null);
+
+    expect(manager.state.placementActive).toBe(false);
+    expect(events).toEqual([{ type: 'basic' }, { type: null }]);
+  });
+
+  it('placeTower() records the tower, clears placement, and emits TOWER_PLACED then TOWER_TYPE_SELECTED (none) (G41, G43)', () => {
+    const manager = new GameStateManager();
+    const placedEvents: GameEventMap[typeof TOWER_PLACED][] = [];
+    const typeEvents: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_PLACED, (payload) => placedEvents.push(payload));
+    manager.on(TOWER_TYPE_SELECTED, (payload) => typeEvents.push(payload));
+    manager.selectTowerType('basic');
+
+    const tower = manager.placeTower('basic', 512, 464);
+
+    expect(tower).toEqual({ id: 1, type: 'basic', x: 512, y: 464, level: 1 });
+    expect(manager.state.placedTowers).toEqual([tower]);
+    expect(manager.state.selectedTowerType).toBe(null);
+    expect(manager.state.placementActive).toBe(false);
+    expect(placedEvents).toEqual([{ tower }]);
+    expect(typeEvents).toEqual([{ type: 'basic' }, { type: null }]);
+  });
+
+  it('a second placement gets the next id (G43)', () => {
+    const manager = new GameStateManager();
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464);
+    manager.selectTowerType('basic');
+
+    const tower = manager.placeTower('basic', 560, 464);
+
+    expect(tower).toEqual({ id: 2, type: 'basic', x: 560, y: 464, level: 1 });
+    expect(manager.state.placedTowers).toHaveLength(2);
+  });
+
+  it('placeTower() with no active placement is a no-op returning null (G43, unhappy path)', () => {
+    const manager = new GameStateManager();
+    const placedEvents: GameEventMap[typeof TOWER_PLACED][] = [];
+    manager.on(TOWER_PLACED, (payload) => placedEvents.push(payload));
+
+    const tower = manager.placeTower('basic', 512, 464);
+
+    expect(tower).toBeNull();
+    expect(manager.state.placedTowers).toEqual([]);
+    expect(placedEvents).toEqual([]);
+  });
+
+  it('placeTower() for a type that is not the selected one is a no-op (G43, unhappy path)', () => {
+    const manager = new GameStateManager();
+    const placedEvents: GameEventMap[typeof TOWER_PLACED][] = [];
+    manager.on(TOWER_PLACED, (payload) => placedEvents.push(payload));
+    manager.selectTowerType('basic');
+
+    const tower = manager.placeTower('other', 512, 464);
+
+    expect(tower).toBeNull();
+    expect(placedEvents).toEqual([]);
+    expect(manager.state.placementActive).toBe(true); // unchanged
+  });
+
+  it('selectTower() selects, switches, dismisses; a duplicate selection emits nothing (G42, G43)', () => {
+    const manager = new GameStateManager();
+    const events: GameEventMap[typeof TOWER_SELECTED][] = [];
+    manager.on(TOWER_SELECTED, (payload) => events.push(payload));
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464);
+
+    manager.selectTower(1);
+    manager.selectTower(1); // duplicate: silent
+    manager.selectTower(null);
+
+    expect(manager.state.selectedTowerId).toBe(null);
+    expect(events).toEqual([{ id: 1 }, { id: null }]);
+  });
+
+  it('placement never touches health, currency or wave (intent SC7)', () => {
+    const manager = new GameStateManager();
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464);
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 560, 464);
+
+    expect(manager.state.playerHealth).toBe(100);
+    expect(manager.state.currency).toBe(100);
     expect(manager.state.wave).toBe(1);
   });
 });

@@ -3,6 +3,8 @@ import './styles/main.css';
 import { gameConfig } from './game/config/game.config.js';
 import {
   STATUS_CHANGED,
+  TOWER_PLACED,
+  TOWER_TYPE_SELECTED,
   WAVE_STATE_CHANGED,
   type StatusChangedPayload,
   type WaveStateChangedPayload,
@@ -48,6 +50,17 @@ syncWaveState({
   escapedEnemies: s0.escapedEnemies,
 });
 manager.on(WAVE_STATE_CHANGED, syncWaveState);
+
+// The placement seams (T3): the placed-tower count and the placement-mode flag,
+// projected on load and on every placement event.
+const syncPlacement = (): void => {
+  const s = manager.state;
+  app.dataset.placedTowers = String(s.placedTowers.length);
+  app.dataset.placementActive = String(s.placementActive);
+};
+syncPlacement();
+manager.on(TOWER_PLACED, syncPlacement);
+manager.on(TOWER_TYPE_SELECTED, syncPlacement);
 
 // Rotate prompt (G21): a page-level DOM overlay over whatever scene is active.
 // It lives here, not in a scene, because index.html owns only the canvas

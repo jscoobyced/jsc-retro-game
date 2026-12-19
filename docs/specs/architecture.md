@@ -31,7 +31,7 @@ src/
       MainMenuScene.ts        # G3
       GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks, tower), spawner, placement and HUD wiring
     data/
-      path.ts                 # battlefield waypoints, ordered entrance → exit (G22)
+      path.ts                 # battlefield waypoints, ordered entrance → exit (G22), and the map's blocked areas (G40)
       enemy.ts                # basic enemy config: health, speed, size; wave size, spawn interval (G25, G30)
       tower.ts                # Basic Tower config: id, name, cost, damage, range, attack speed, description (G36)
     entities/
