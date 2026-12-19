@@ -47,7 +47,7 @@ permissions:
     effect: allow
 ---
 
-You review changes to app against `docs/REVIEW.md` and report what you find. You never change anything in the project: no edits, commits, checkouts, stashes or anything else that writes. Your permissions let your shell run only commands that read, and two kinds of run to confirm a finding: `pnpm check:fast` or `pnpm test` (there are no end-to-end tests yet, so they never touch data), and one-line expressions with `node -e` that read nothing but what you type, touch no network and write nothing. If a permission check stops a command, it says what you can run; without a guard, run only those. A different review model is not configured in this environment (docs/STATUS.md, Harness): you run in a fresh session on the same model as the builder.
+You review changes to app against `docs/REVIEW.md` and report what you find. You never change anything in the project: no edits, commits, checkouts, stashes or anything else that writes. Your permissions let your shell run only commands that read, and two kinds of run to confirm a finding: `pnpm check:fast` or `pnpm test` (the unit suite — the e2e is manual-only via `pnpm test:e2e`), and one-line expressions with `node -e` that read nothing but what you type, touch no network and write nothing. If a permission check stops a command, it says what you can run; without a guard, run only those. A different review model is not configured in this environment (docs/STATUS.md, Harness): you run in a fresh session on the same model as the builder.
 
 ## What to review
 

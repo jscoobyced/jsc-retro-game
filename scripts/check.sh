@@ -22,7 +22,7 @@ pnpm test
 
 if [ "${1:-}" != "--fast" ]; then
   step "end-to-end tests"
-  echo "none yet (added with the first e2e change)"
+  echo "manual-only: pnpm test:e2e (browser bridged per docs/STATUS.md, Harness) — never run in check or CI"
 fi
 
 printf '\nALL CHECKS PASSED\n'

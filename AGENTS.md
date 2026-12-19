@@ -10,8 +10,9 @@ Base branch: `main`. Changes merge into it, and reviews compare against it.
 pnpm install      # once, and in each new worktree
 pnpm dev          # run on this computer (http://localhost:5173)
 pnpm check        # everything, before calling work finished
-pnpm check:fast   # same without the end-to-end tests (none yet: identical)
+pnpm check:fast   # same today: the e2e tests are manual-only (pnpm test:e2e)
 pnpm test         # the unit tests only
+pnpm test:e2e     # the Playwright e2e (smoke + battlefield), manual — bridge in docs/STATUS.md
 pnpm format       # fix the formatting
 ```
 
@@ -46,7 +47,9 @@ The working tree holds the owner's uncommitted work. Git can't give it back.
 
 Run `pnpm check` from the project root before calling any work finished, and fix failures until it passes. Fix the code, not the rules: no disable comments, ignores, exclusions or loosened settings. If a rule doesn't suit this project, ask first.
 
-It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). There are no end-to-end tests yet; when they exist they run only in `pnpm check`, so a green CI run doesn't replace running `pnpm check` yourself.
+It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). The end-to-end tests (smoke, battlefield) are manual-only — `pnpm test:e2e`, browser bridged per the Harness note in `docs/STATUS.md` — and never run in `pnpm check` or CI, so a green CI run doesn't replace running `pnpm check` yourself.
+
+The reviewer can't run the e2e or the production build (its shell allowlist: read commands, `pnpm check:fast`, `pnpm test`, `node -e` — `.opencode/agents/reviewer.md`), so those claims reach the review Unconfirmed. At Deploy, before the merge: run `pnpm build` and `pnpm test:e2e` (browser bridged per the Harness note in `docs/STATUS.md`) and record the result in the change's `review.md`.
 
 When a change alters something tests state, search all the tests for it, not only the area's own, and list each one in the plan's Files that change.
 
