@@ -29,8 +29,10 @@ export class Tower {
       .rectangle(x, y, TOWER_SIZE + 10, TOWER_SIZE + 10)
       .setStrokeStyle(2, hexColor(ACCENT));
     this.outline.setVisible(false);
-    // Stroke-only circle: no fill, 2px accent stroke at the config's range.
-    this.range = scene.add.circle(x, y, config.range, 0).setStrokeStyle(2, hexColor(ACCENT));
+    // Stroke-only circle: no fill (an explicit fillColor would fill it — the
+    // add.circle 4th argument is the fill color in the installed Phaser 4.3.0),
+    // 2px accent stroke at the config's range.
+    this.range = scene.add.circle(x, y, config.range).setStrokeStyle(2, hexColor(ACCENT));
     this.range.setVisible(false);
   }
 

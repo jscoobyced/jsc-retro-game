@@ -69,6 +69,7 @@ export class TowerSelectionPanel {
       UI_TEXT,
       TowerSelectionPanel.FONT,
     );
+    // The mockup's .desc is 150px wide, so the description wraps to two lines.
     this.descText = this.text(
       x + 12 + 40 + 12,
       y + 48,
@@ -76,7 +77,7 @@ export class TowerSelectionPanel {
       11,
       UI_TEXT,
       'system-ui, sans-serif',
-    );
+    ).setWordWrapWidth(150);
     // G42: the information display — the card's surface while a placed tower
     // is selected. Read from state + config on the event; informational only.
     this.infoText = scene.add
