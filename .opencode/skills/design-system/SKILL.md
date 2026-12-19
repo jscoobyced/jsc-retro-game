@@ -6,7 +6,7 @@ A pixel font for the title and HUD labels, served from the app's own packages (e
 
 ## Colors
 
-The palette and roles live in `docs/specs/visual-design.md` (V2): `page-bg`, `ink`, `ground`, `path`, `tower`, `enemy`, `ui-bg`, `ui-text`, `accent`.
+The palette and roles live in `docs/specs/visual-design.md` (V2): `page-bg`, `ink`, `ground`, `ground-shadow`, `path`, `tower`, `enemy`, `ui-bg`, `ui-text`, `accent`.
 
 Side by side: the three HUD values (health, currency, wave) are all `ui-text` on the `ui-bg` bar (V2). Contrast rule: at least 4.5:1 for text. Text on `accent` (gold) always uses `ink`, never `ui-text`.
 

@@ -21,4 +21,4 @@ When you count a mistake in the logs, search the tool results and the person's m
 ## Seen once
 
 - **mvp, Playwright mouse coords:** `page.mouse.down(x, y)` with coordinates did not land on the Phaser canvas while `page.mouse.move(x, y)` then `page.mouse.down()` did; the smoke test therefore taps with `page.touchscreen.tap`. Fix if it comes back: standardize e2e scripts on move-then-down or `page.mouse.click`, and check the spec file if a press does nothing.
-- **mvp, reviewer without a browser:** the reviewer subagent could not run the e2e (no browser in its session), so its e2e result was unconfirmed until the Deploy stage ran it. Fix if it comes back: run `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright pnpm test:e2e` at Deploy and record the result in the change's `review.md`.
+- **mvp, reviewer without a browser:** the reviewer subagent could not run the e2e (no browser in its session), so its e2e result was unconfirmed until the Deploy stage ran it. Fix if it comes back: run `pnpm test:e2e` (browser bridged per `docs/STATUS.md`, Harness) at Deploy and record the result in the change's `review.md`.

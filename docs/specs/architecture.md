@@ -53,11 +53,11 @@ tests/
     game-state.test.ts
     constants.test.ts
     color.test.ts
-    path.test.ts            # G22, G23: length and position math, including segment boundaries and the exit
+    path.test.ts            # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
     wave-spawner.test.ts    # G29–G31: spawn interval, no burst, no duplicate start, wave completion
   e2e/
     smoke.spec.ts
-    battlefield.spec.ts     # T3: scene loads, Start Wave visible, wave starts, enemies spawn, wave completes
+    battlefield.spec.ts     # T3: scene loads, Start Wave tap starts the wave, enemies spawn and exit, wave completes
   helpers/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/

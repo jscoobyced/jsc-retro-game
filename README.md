@@ -29,9 +29,9 @@ wave, pause). No gameplay rules yet. See `docs/STATUS.md` for the state of thing
 | `pnpm format`     | Fix formatting                                                                |
 
 `pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
-Chromium is available in this container: run it as
-`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright pnpm test:e2e` (the browser build must match
-the installed Playwright version).
+Chromium is available in this container at `/ms-playwright`, but its build is newer
+than the one the installed Playwright expects, so run it through the bridge
+documented in `docs/STATUS.md` (Harness).
 
 ## Project structure
 
