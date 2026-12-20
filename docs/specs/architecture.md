@@ -19,7 +19,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 ```text
 src/
-  main.ts                     # entry: creates the Phaser game, owns GameStateManager, the rotate prompt (G21) and the data-scene/data-game-status test seam
+  main.ts                     # entry: creates the Phaser game, owns GameStateManager, the rotate prompt (G21) and the data-scene/data-game-status/data-currency test seam
   styles/
     main.css                  # page layout: full-viewport canvas container, no scroll/selection, font import, rotate-prompt styles
   game/
@@ -41,10 +41,10 @@ src/
       WaveSpawner.ts          # G29–G31: spawn timing, active-enemy collection, wave completion (no Phaser import: unit-testable)
       PlacementSystem.ts      # G40: validity (footprint vs bounds, path band, towers, blocked areas) (no Phaser import: unit-testable)
     managers/
-      GameStateManager.ts     # the single source of truth (G11–G15, G43)
+      GameStateManager.ts     # the single source of truth (G11–G15, G43–G48)
     ui/
       HUD.ts                  # health, currency, wave, Start Wave button, pause button (G16–G20, G32–G34)
-      TowerSelectionPanel.ts  # G38, G39: the panel, the ghost preview, the Cancel button
+      TowerSelectionPanel.ts  # G38, G39, G48: the panel (with the unaffordable card state), the ghost preview, the Cancel button
     events/
       GameEvents.ts           # typed event names and payload types (A5, G13) — plus TOWER_TYPE_SELECTED, TOWER_PLACED, TOWER_SELECTED (G43)
     utils/
@@ -83,8 +83,8 @@ Input flows one way: a pointer event hits a scene or the HUD, which calls an exp
 
 The wave flows the same way: a Start Wave press calls `startWave()` on the manager (G33); the manager marks the wave active and sets the to-spawn count (G13); the scene's `WaveSpawner` then ticks with the scene's delta each frame, spawning one `Enemy` per interval through a callback the scene provides (G29). The spawner itself is pure TypeScript — it owns no Phaser objects, only counts, timers-in-ms, and its callback — so its behavior is unit-testable in Node (T1). Each `Enemy` updates its own progress along the path data with the same delta (G27) and draws itself; map rendering (path band, marks, ground) stays in `GameScene`, separate from movement (A2). When the last enemy exits, the manager counts it as escaped (G28) and closes the wave (G31).
 
-Placement flows the same way: a tap on the tower panel calls the manager's type-selection method (G39), which emits `TOWER_TYPE_SELECTED` and the panel starts the ghost. The scene's pointer logic converts screen coordinates to world coordinates through the camera (the fixed 960×540 design resolution, A8) and asks the `PlacementSystem` for the validity of the snapped position — the system owns the rules (G40) and returns one typed result; the scene renders the ghost state from it (A2). A tap on valid terrain calls the manager's place method, which records the tower in the state and emits `TOWER_PLACED`; the scene then creates the `Tower` entity (G37). Cancellation and placed-tower selection follow the same manager-method → event → render path (G41, G42). `PlacementSystem` is pure TypeScript — no Phaser objects — so its rules are unit-testable in Node (T1).
+Placement flows the same way: a tap on the tower panel calls the manager's type-selection method, which first checks funds — the player's currency against the tower's cost read from the data configuration (G36) — and rejects while unaffordable (G45); otherwise it emits `TOWER_TYPE_SELECTED` and the panel starts the ghost. The scene's pointer logic converts screen coordinates to world coordinates through the camera (the fixed 960×540 design resolution, A8) and asks the `PlacementSystem` for the validity of the snapped position — the system owns the rules (G40) and returns one typed result; the scene renders the ghost state from it (A2). A tap on valid terrain calls the manager's place method, which re-validates funds at the moment of purchase, deducts the cost and records the tower in the same operation (G44, G46), and emits `CURRENCY_CHANGED` and `TOWER_PLACED`; the scene then creates the `Tower` entity (G37). The panel re-renders the card's affordable/unaffordable state (G48) from `CURRENCY_CHANGED`. Cancellation and placed-tower selection follow the same manager-method → event → render path (G41, G42). `PlacementSystem` is pure TypeScript — no Phaser objects — so its rules are unit-testable in Node (T1); the `GameStateManager` stays pure TypeScript the same way (G44–G47 are unit-tested in Node, T1).
 
 Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.
 
-Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies`, and the placement state: `data-placed-towers` (count), `data-placement-active` (boolean) — all projected from the scene manager and the state events, not copies of state (Q5, G17).
+Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies`, the placement state: `data-placed-towers` (count), `data-placement-active` (boolean), and the economy state: `data-currency` (the player's currency, G44) — all projected from the scene manager and the state events, not copies of state (Q5, G17).
