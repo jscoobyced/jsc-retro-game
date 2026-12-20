@@ -10,6 +10,8 @@ export const WAVE_STATE_CHANGED = 'wave-state-changed' as const;
 export const TOWER_TYPE_SELECTED = 'tower-type-selected' as const;
 export const TOWER_PLACED = 'tower-placed' as const;
 export const TOWER_SELECTED = 'tower-selected' as const;
+export const ENEMY_DAMAGED = 'enemy-damaged' as const;
+export const ENEMY_DEFEATED = 'enemy-defeated' as const;
 
 export interface HealthChangedPayload {
   health: number;
@@ -28,13 +30,24 @@ export interface StatusChangedPayload {
   paused: boolean;
 }
 
-// The four wave fields (G11) travel together so listeners never see a
+// The five wave fields (G11) travel together so listeners never see a
 // half-updated wave state (G13).
 export interface WaveStateChangedPayload {
   waveActive: boolean;
   activeEnemies: number;
   enemiesToSpawn: number;
   escapedEnemies: number;
+  defeatedEnemies: number; // G52
+}
+
+// G52: combat events, each emitted exactly once per impact / defeat.
+export interface EnemyDamagedPayload {
+  enemyId: number;
+  health: number;
+}
+
+export interface EnemyDefeatedPayload {
+  enemyId: number;
 }
 
 // A placed tower's data in the state (G43). As with the enemies (G29), the
@@ -69,6 +82,8 @@ export type GameEventMap = {
   [TOWER_TYPE_SELECTED]: TowerTypeSelectedPayload;
   [TOWER_PLACED]: TowerPlacedPayload;
   [TOWER_SELECTED]: TowerSelectedPayload;
+  [ENEMY_DAMAGED]: EnemyDamagedPayload;
+  [ENEMY_DEFEATED]: EnemyDefeatedPayload;
 };
 
 export type GameListener<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void;

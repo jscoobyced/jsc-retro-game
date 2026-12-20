@@ -36,12 +36,13 @@ manager.on(STATUS_CHANGED, (payload: StatusChangedPayload) => {
   app.dataset.gameStatus = payload.status;
 });
 
-// The four wave fields (G11, G13): projected on load and on every change.
+// The five wave fields (G11, G13): projected on load and on every change.
 const syncWaveState = (payload: WaveStateChangedPayload): void => {
   app.dataset.waveActive = String(payload.waveActive);
   app.dataset.activeEnemies = String(payload.activeEnemies);
   app.dataset.enemiesToSpawn = String(payload.enemiesToSpawn);
   app.dataset.escapedEnemies = String(payload.escapedEnemies);
+  app.dataset.defeatedEnemies = String(payload.defeatedEnemies); // G52
 };
 const s0 = manager.state;
 syncWaveState({
@@ -49,6 +50,7 @@ syncWaveState({
   activeEnemies: s0.activeEnemies,
   enemiesToSpawn: s0.enemiesToSpawn,
   escapedEnemies: s0.escapedEnemies,
+  defeatedEnemies: s0.defeatedEnemies,
 });
 manager.on(WAVE_STATE_CHANGED, syncWaveState);
 

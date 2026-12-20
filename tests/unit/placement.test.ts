@@ -19,14 +19,16 @@ const system = (blockedAreas = BLOCKED_AREAS) =>
   });
 
 describe('tower config (G36)', () => {
-  it('is the spec values for the Basic Tower', () => {
+  it('is the spec values for the Basic Tower (G36)', () => {
     expect(BASIC_TOWER).toEqual({
       id: 'basic',
       name: 'Basic Tower',
       cost: 50,
-      damage: 10,
-      range: 120,
+      damage: 20,
+      range: 150,
       attackSpeed: 1,
+      projectileSpeed: 300,
+      targetingMode: 'First',
       description: 'Steady single-target damage.',
     });
   });

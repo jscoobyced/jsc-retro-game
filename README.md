@@ -9,8 +9,12 @@ path from a marked entrance to a marked exit, a basic enemy with a health bar �
 with a HUD (health, currency, wave, pause), a Start Wave button that runs a
 five-enemy test wave, and tower placement: tap the Basic Tower card in the
 bottom-left dock, place it on valid terrain with a live valid/invalid ghost
-preview, cancel, or select a placed tower to see its stats and range circle. No
-combat or economy yet. See `docs/STATUS.md` for the state of things and
+preview, cancel, or select a placed tower to see its stats and range circle.
+Combat is live: placed towers target in-range enemies and fire homing
+projectiles that defeat them (hit flash, spark, defeat burst), and the wave
+completes on defeats as well as escapes — the defeated count rides the
+`data-defeated-enemies` seam. The economy is the starting 100, which buys
+exactly two Basic Towers. See `docs/STATUS.md` for the state of things and
 `docs/spec.md` for what the product is.
 
 ## Prerequisites
@@ -21,16 +25,16 @@ combat or economy yet. See `docs/STATUS.md` for the state of things and
 
 ## Commands
 
-| Command           | What                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `pnpm install`    | Install dependencies (once, and in each new worktree)                                          |
-| `pnpm dev`        | Dev server at http://localhost:5173                                                            |
-| `pnpm build`      | Production build into `dist/`                                                                  |
-| `pnpm test`       | Unit tests only (Vitest, Node)                                                                 |
-| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                              |
-| `pnpm check`      | Everything, before calling work finished                                                       |
-| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement), manual — headless Chromium in this container |
-| `pnpm format`     | Fix formatting                                                                                 |
+| Command           | What                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `pnpm install`    | Install dependencies (once, and in each new worktree)                                                   |
+| `pnpm dev`        | Dev server at http://localhost:5173                                                                     |
+| `pnpm build`      | Production build into `dist/`                                                                           |
+| `pnpm test`       | Unit tests only (Vitest, Node)                                                                          |
+| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                                       |
+| `pnpm check`      | Everything, before calling work finished                                                                |
+| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement + combat), manual — headless Chromium in this container |
+| `pnpm format`     | Fix formatting                                                                                          |
 
 `pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
 Chromium is available in this container at `/ms-playwright`, but its build is newer
@@ -48,8 +52,8 @@ src/
     config/game.config.ts   # Phaser config (960×540, FIT, pixel art, scenes)
     data/                   # path waypoints + blocked areas, enemy, wave and tower config (pure data)
     scenes/                 # BootScene → PreloadScene → MainMenuScene → GameScene
-    entities/               # Enemy and Tower (rendering entities)
-    systems/                # WaveSpawner, PlacementSystem (no Phaser)
+    entities/               # Enemy, Tower and Projectile (rendering entities)
+    systems/                # WaveSpawner, PlacementSystem, TargetingSystem, CombatSystem (no Phaser)
     ui/HUD.ts               # top bar: health, currency, wave, Start Wave, pause
     ui/TowerSelectionPanel.ts  # the dock: tower card, ghost preview, Cancel, tower info
     managers/GameStateManager.ts  # the single source of truth for game state
@@ -63,6 +67,7 @@ tests/
   e2e/smoke.spec.ts         # Playwright smoke test (manual)
   e2e/battlefield.spec.ts   # the wave runs end to end (manual)
   e2e/placement.spec.ts     # enter, place, invalid tap, cancel (manual)
+  e2e/combat.spec.ts        # two towers defeat the whole wave (manual)
   helpers/phaser-node-shim.ts  # browser-global stubs so `import 'phaser'` works in Node
 public/
   assets/sprites/, assets/ui/  # generated assets land here (empty in the MVP)

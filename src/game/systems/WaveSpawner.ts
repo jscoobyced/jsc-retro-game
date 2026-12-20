@@ -53,6 +53,15 @@ export class WaveSpawner {
     this.manager.enemyEscaped();
   }
 
+  // An enemy was defeated by combat (G52): the mirror of enemyExited. The
+  // scene calls this only in the deferred step — never mid-iteration (G52) —
+  // so the splice and the manager count land at a safe point.
+  enemyDefeated(enemy: Enemy): void {
+    const i = this.enemies.indexOf(enemy);
+    if (i >= 0) this.enemies.splice(i, 1);
+    this.manager.enemyDefeated(enemy.getId());
+  }
+
   private spawn(): void {
     this.enemies.push(this.onSpawn());
     this.manager.enemySpawned();

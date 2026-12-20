@@ -1,7 +1,8 @@
 // G36: tower configuration, data-driven and separate from the Tower entity
-// (A4). The values are display data only this phase — nothing computes
-// combat from them. Adding a tower type is a data change, not a
+// (A4). The combat values are initial placeholders for testing, not final
+// balance decisions. Adding a tower type is a data change, not a
 // placement-system change.
+import type { TargetingMode } from '../systems/TargetingSystem.js';
 
 export interface TowerConfig {
   id: string;
@@ -10,6 +11,8 @@ export interface TowerConfig {
   damage: number;
   range: number; // design pixels
   attackSpeed: number; // attacks per second
+  projectileSpeed: number; // design pixels per second (G51)
+  targetingMode: TargetingMode; // G50
   description: string;
 }
 
@@ -17,9 +20,11 @@ export const BASIC_TOWER: TowerConfig = {
   id: 'basic',
   name: 'Basic Tower',
   cost: 50,
-  damage: 10,
-  range: 120,
+  damage: 20,
+  range: 150,
   attackSpeed: 1,
+  projectileSpeed: 300,
+  targetingMode: 'First',
   description: 'Steady single-target damage.',
 };
 
