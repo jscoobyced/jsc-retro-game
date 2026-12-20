@@ -40,7 +40,7 @@ A retro pixel-art tower defense game for the browser: mobile-first, landscape on
 
 | Term                  | Meaning                                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Battlefield           | The GameScene world: ground, enemy path with entrance and exit, placeholder tower, placed towers, the HUD, the tower selection panel             |
+| Battlefield           | The GameScene world: ground, enemy path with entrance and exit, placed towers, the HUD, the tower selection panel                                |
 | HUD                   | The in-game display of health, currency, wave number, the Start Wave button, and the pause button                                                |
 | Game state            | The single in-memory source of truth: player health, currency, wave, status, pause, the wave fields (G11), and the placement fields (G43)        |
 | Path                  | The defined route enemies follow, an ordered list of world-space waypoints in `data/path.ts`, rendered as a band from entrance to exit           |

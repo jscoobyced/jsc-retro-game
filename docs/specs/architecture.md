@@ -29,7 +29,7 @@ src/
       BootScene.ts            # G1
       PreloadScene.ts         # G2
       MainMenuScene.ts        # G3
-      GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks, tower), spawner, the place/cancel input flow (G41) and HUD wiring
+      GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks), spawner, the place/cancel input flow (G41) and HUD wiring
     data/
       path.ts                 # battlefield waypoints, ordered entrance → exit (G22), and the map's blocked areas (G40)
       enemy.ts                # basic enemy config: health, speed, size; wave size, spawn interval (G25, G30)

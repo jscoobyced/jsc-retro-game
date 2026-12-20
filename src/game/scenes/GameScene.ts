@@ -240,8 +240,5 @@ export default class GameScene extends Phaser.Scene {
     // G7: the exit — a 32×32 tower square at the end of the path, on the
     // centerline 40px inside from the right edge (the mockup).
     this.add.rectangle(920, 380, 32, 32, hexColor(TOWER)).setStrokeStyle(2, hexColor(INK));
-
-    // G8: placeholder tower, off the path, 48×48 square silhouette (V4).
-    this.add.rectangle(64, 64, 48, 48, hexColor(TOWER)).setStrokeStyle(2, hexColor(INK));
   }
 }

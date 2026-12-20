@@ -7,14 +7,13 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **G1.** The game starts in `BootScene`, which initializes essential game configuration and transitions to `PreloadScene`. It shows nothing to the user.
 - **G2.** `PreloadScene` prepares the asset-loading structure without requiring external artwork and transitions to `MainMenuScene` once the bundled pixel font is loaded (V5) — canvas text rasterizes on creation, so the font must be ready before the menu draws. It owns the loading pipeline for later changes.
 - **G3.** `MainMenuScene` shows the title "JSC Tower Defense" and a "Play" button in the retro style. Play works with both mouse and touch and starts `GameScene`. There are no other menu items.
-- **G4.** `GameScene` shows the battlefield: ground, the path with its entrance and exit (G7), one static placeholder tower (G8), the tower selection panel (G38), and the HUD (G16). Enemies exist only while a wave is active (G29): they spawn at the entrance, move along the path, and are removed at the exit (G28). Placed towers (G37) persist on the battlefield while the scene is alive.
+- **G4.** `GameScene` shows the battlefield: ground, the path with its entrance and exit (G7), the tower selection panel (G38), and the HUD (G16). Enemies exist only while a wave is active (G29): they spawn at the entrance, move along the path, and are removed at the exit (G28). Placed towers (G37) persist on the battlefield while the scene is alive.
 - **G5.** Scene transitions are the only navigation. There are no other screens yet (no settings, game over, or victory screen).
 
 ## The battlefield
 
 - **G6.** The background is the `ground` token covering the whole design resolution, with sparse terrain variation: 16px pixel clusters in one darker ground tone (the single shadow tone, V6). The clusters never touch the path and never reduce its visibility (G7).
 - **G7.** The path is one continuous band, 48 design pixels wide (three 16px cells, V4), running from a visible entrance at the left edge to a visible exit at the right edge. It is made of straight segments with right-angle turns, drawn in the `path` token with a 2px `ink` outline (V6), clearly distinct from the ground at every supported viewport. The entrance and the exit are each marked so a player can tell where enemies come from and where they go (G22). The exact waypoints are data (G22), not scene code.
-- **G8.** The placeholder tower is one simple shape (the `tower` token, 48×48, square silhouette) placed off the path. It is static; it does nothing; it is not part of the placed-tower collection (G43).
 - **G9.** The basic enemy is a moving placeholder sprite (the `enemy` token, circle silhouette, G26) that follows the path. The MVP's static placeholder enemy is removed. It uses a different silhouette from the tower, so the two are distinguishable without color (V3).
 - **G10.** The battlefield runs no combat and no economy: enemies walk the path and leave at the exit (G28). Damage and rewards are later phases. Tower placement is described in G36–G43.
 
@@ -83,7 +82,7 @@ Centered column on the page background: the title "JSC Tower Defense" (pixel fon
 
 ### Battlefield (GameScene)
 
-Top: the HUD bar (health, currency, wave; Start Wave and pause at the right, G16). The tower selection panel (G38) is a horizontal dock at the bottom-left of the field, per the chosen design in `docs/mockups/placement/`. Below: the battlefield — ground, the path running from the marked entrance at the left edge to the marked exit at the right edge (G7), the placeholder tower beside the path (G8). While a wave is active, basic enemies with health bars (G26) move along the path (G27); between waves the battlefield is empty of enemies. In placement mode, the ghost preview (G39) follows the pointer over the field; when a placed tower is selected, its range circle (G42) and the information panel show. No tower can be damaged, and nothing else happens. No empty, loading, or error states exist.
+Top: the HUD bar (health, currency, wave; Start Wave and pause at the right, G16). The tower selection panel (G38) is a horizontal dock at the bottom-left of the field, per the chosen design in `docs/mockups/placement/`. Below: the battlefield — ground, the path running from the marked entrance at the left edge to the marked exit at the right edge (G7). While a wave is active, basic enemies with health bars (G26) move along the path (G27); between waves the battlefield is empty of enemies. In placement mode, the ghost preview (G39) follows the pointer over the field; when a placed tower is selected, its range circle (G42) and the information panel show. No tower can be damaged, and nothing else happens. No empty, loading, or error states exist.
 
 ### Rotate prompt
 

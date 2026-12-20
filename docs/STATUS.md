@@ -47,5 +47,3 @@ Requires Node 26 and gitleaks (https://github.com/gitleaks/gitleaks). Install pn
 - Improve run at the Deploy of `placement`: AGENTS.md gained the spec-lines rule — the spec lines a change updates must describe the code as written, not the plan's sketch, re-read against the final code before committing (seen twice: the mvp Deploy found the stale "no browser" claims in the README and testing spec, the placement Deploy found the architecture.md line crediting PlacementSystem with the place/cancel flow the code never had); `IMPROVE.md`'s seen-once step now counts a report that claims what its own evidence contradicts as a mistake of the report's stage; Seen once gained two placement entries (the card fixed 64px while its own comment expected the two-line wrap; the ui-check claiming "matches the mockup" over its own overflow screenshot). No entries removed as stale; the battlefield allowlist fix held — no permission rejections in this review. Audit against the "weaken a rule" bar: nothing weakened — one rule added, one classification sentence, two Seen once entries.
 
 ## Ideas for later
-
--
