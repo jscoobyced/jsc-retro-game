@@ -13,7 +13,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **A7.** One Phaser canvas fills its container in `index.html` (`#app`). The page never scrolls and never shows text selection during play. CSS owns the page level; Phaser owns everything inside the canvas.
 - **A8.** The game renders into a fixed design resolution of 960×540 (16:9), scaled to fit the container and letterboxed with the page background. `roundPixels` is on and pixel-art rendering settings apply (V4).
 - **A9.** The only runtime dependency is Phaser. Any other dependency needs a reason in the plan (see `docs/TECH_STACK.md`).
-- **A10.** The `systems/`, `entities/`, `data/` folders hold exactly the modules the battlefield and tower placement need (see the file tree). Empty abstractions are still not created for later phases.
+- **A10.** The `systems/`, `entities/`, `data/` folders hold exactly the modules the battlefield, tower placement, and combat need (see the file tree). Empty abstractions are still not created for later phases.
 
 ## File tree
 
@@ -33,20 +33,23 @@ src/
     data/
       path.ts                 # battlefield waypoints, ordered entrance → exit (G22), and the map's blocked areas (G40)
       enemy.ts                # basic enemy config: health, speed, size; wave size, spawn interval (G25, G30)
-      tower.ts                # Basic Tower config: id, name, cost, damage, range, attack speed, description (G36)
+      tower.ts                # Basic Tower config: id, name, cost, damage, range, attackSpeed, projectileSpeed, targetingMode, description (G36)
     entities/
-      Enemy.ts                # G24–G28: sprite + health bar, path-movement update
+      Enemy.ts                # G24–G28: sprite + health bar, path-movement update, defeated state (G52)
       Tower.ts                # G37: placeholder square, selection state, the range circle
+      Projectile.ts           # G51: the homing projectile sprite, impact check, cleanup on an invalid target (Phaser entity)
     systems/
       WaveSpawner.ts          # G29–G31: spawn timing, active-enemy collection, wave completion (no Phaser import: unit-testable)
       PlacementSystem.ts      # G40: validity (footprint vs bounds, path band, towers, blocked areas) (no Phaser import: unit-testable)
+      TargetingSystem.ts      # G50: target selection per mode over enemy snapshots (no Phaser import: unit-testable)
+      CombatSystem.ts         # G49, G52: per-tower cooldowns, fire decisions, damage and defeat application (no Phaser import: unit-testable)
     managers/
-      GameStateManager.ts     # the single source of truth (G11–G15, G43–G48)
+      GameStateManager.ts     # the single source of truth (G11–G15, G43–G48, G52)
     ui/
       HUD.ts                  # health, currency, wave, Start Wave button, pause button (G16–G20, G32–G34)
       TowerSelectionPanel.ts  # G38, G39, G48: the panel (with the unaffordable card state), the ghost preview, the Cancel button
     events/
-      GameEvents.ts           # typed event names and payload types (A5, G13) — plus TOWER_TYPE_SELECTED, TOWER_PLACED, TOWER_SELECTED (G43)
+      GameEvents.ts           # typed event names and payload types (A5, G13) — plus TOWER_TYPE_SELECTED, TOWER_PLACED, TOWER_SELECTED (G43) and ENEMY_DAMAGED, ENEMY_DEFEATED (G52)
     utils/
       path.ts                 # G23: pure path math — total length, position + facing at a distance
       constants.ts            # design size and palette tokens (A4)
@@ -60,10 +63,13 @@ tests/
     path.test.ts              # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
     wave-spawner.test.ts      # G29–G31: spawn interval, no burst, no duplicate start, wave completion
     placement.test.ts         # G36: Basic Tower config values; G40: validity per rule — valid terrain, off-field, path overlap, tower overlap, footprint boundaries, blocked area
+    targeting.test.ts         # G50: each mode's selection, the range filter, the dead/finished filter, the deterministic tie-break
+    combat.test.ts            # G49, G51, G52: cooldown timing with explicit deltas, no fire without a target, damage exactly once, health clamped at zero, defeat exactly once, no escape on defeat
   e2e/
     smoke.spec.ts
     battlefield.spec.ts       # T3: scene loads, Start Wave tap starts the wave, enemies spawn and exit, wave completes
     placement.spec.ts         # T3: panel tap enters placement mode, valid tap places one tower, invalid tap places none, cancel exits
+    combat.spec.ts            # T3: two towers placed, Start Wave, all enemies defeated (defeated seam 5, escaped 0), wave completes
   helpers/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/
@@ -85,6 +91,8 @@ The wave flows the same way: a Start Wave press calls `startWave()` on the manag
 
 Placement flows the same way: a tap on the tower panel calls the manager's type-selection method, which first checks funds — the player's currency against the tower's cost read from the data configuration (G36) — and rejects while unaffordable (G45); otherwise it emits `TOWER_TYPE_SELECTED` and the panel starts the ghost. The scene's pointer logic converts screen coordinates to world coordinates through the camera (the fixed 960×540 design resolution, A8) and asks the `PlacementSystem` for the validity of the snapped position — the system owns the rules (G40) and returns one typed result; the scene renders the ghost state from it (A2). A tap on valid terrain calls the manager's place method, which deducts the cost and records the tower in the same operation (G44, G46), and emits `CURRENCY_CHANGED` and `TOWER_PLACED`; the scene then creates the `Tower` entity (G37). The panel re-renders the card's affordable/unaffordable state (G48) from `CURRENCY_CHANGED`. Cancellation and placed-tower selection follow the same manager-method → event → render path (G41, G42). `PlacementSystem` is pure TypeScript — no Phaser objects — so its rules are unit-testable in Node (T1); the `GameStateManager` stays pure TypeScript the same way (G44–G47 are unit-tested in Node, T1).
 
+Combat flows the same way: the scene's update loop — gated on pause like the spawner and the enemies (G15) — ticks the `CombatSystem` with the scene's delta while a wave is active. For each tower whose cooldown is ready, the `CombatSystem` asks the `TargetingSystem` for a valid target: the system reads the active enemies' snapshots (position, path progress, health, alive state) from the scene's enemy collection and applies the tower's targeting mode (G50); on a target, the fire is recorded through a callback the scene provides, which creates the `Projectile` entity (G51) and resets that tower's cooldown (G49). Each `Projectile` homes toward its target with the same delta and calls the `CombatSystem`'s damage callback on impact (G51); the system applies the tower's damage to the enemy, emits `ENEMY_DAMAGED`, and at zero health marks the enemy defeated — exactly once — emits `ENEMY_DEFEATED`, and tells the spawner to drop the enemy from the active collection at a safe point (deferred removal, G52), which keeps the wave-completion count (G31) correct. `TargetingSystem` and `CombatSystem` are pure TypeScript — no Phaser objects — so the targeting rules and the cooldown and damage behavior are unit-testable in Node with explicit deltas (T1, T5); the `Projectile`'s movement and all combat visuals are Phaser (A1) and join the coverage exclusion (T2).
+
 Scenes own their own objects and subscriptions and remove both on shutdown (A5, A6). The page around the canvas is plain CSS (A7); everything the player sees inside the canvas is Phaser.
 
-Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies`, the placement state: `data-placed-towers` (count), `data-placement-active` (boolean), and the economy state: `data-currency` (the player's currency, G44) — all projected from the scene manager and the state events, not copies of state (Q5, G17).
+Two things live on the page level, not in a scene: the rotate prompt (G21) is a DOM overlay created by `main.ts`, because it must cover the menu as well, and `#app` carries the test-seam attributes the e2e tests wait on (T3) — `data-scene` (the active scene key), `data-game-status` (the manager's status), the wave state: `data-wave-active`, `data-active-enemies`, `data-enemies-to-spawn`, `data-escaped-enemies`, `data-defeated-enemies` (G52), the placement state: `data-placed-towers` (count), `data-placement-active` (boolean), and the economy state: `data-currency` (the player's currency, G44) — all projected from the scene manager and the state events, not copies of state (Q5, G17).
