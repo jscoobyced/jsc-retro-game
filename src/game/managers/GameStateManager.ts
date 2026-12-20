@@ -1,6 +1,7 @@
 // The single source of truth for game state (G11–G15, G43).
 // Pure TypeScript on purpose: no Phaser import, so unit tests run in Node (T1, A9).
 import {
+  CURRENCY_CHANGED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_SELECTED,
@@ -14,6 +15,7 @@ import {
   type WaveStateChangedPayload,
 } from '../events/GameEvents.js';
 import { WAVE_SIZE } from '../data/enemy.js';
+import { TOWER_TYPES } from '../data/tower.js';
 
 export interface GameState {
   playerHealth: number;
@@ -155,8 +157,12 @@ export class GameStateManager {
   // toggles it off; null cancels. A null while nothing is selected is a
   // silent no-op. The scene keeps placement mode and placed-tower selection
   // exclusive; the manager does not enforce that invariant.
+  // G45: an unaffordable type is rejected before anything else — a silent
+  // no-op, no event, no state change. This check is the single enforcement
+  // point every caller goes through; null still cancels.
   selectTowerType(type: string | null): void {
     const s = this.currentState;
+    if (type !== null && s.currency < this.costOf(type)) return;
     const next = type !== null && type === s.selectedTowerType ? null : type;
     if (next === s.selectedTowerType) return;
     s.selectedTowerType = next;
@@ -167,9 +173,15 @@ export class GameStateManager {
   // G41, G43: record a placed tower. A no-op returning null unless placement
   // is active for that type. Emits TOWER_PLACED and then TOWER_TYPE_SELECTED
   // (none) so a single panel listener handles every placement exit.
+  // G44, G46: placing is a purchase — funds are re-validated at the moment of
+  // purchase, and the deduction and the tower's creation happen in this one
+  // operation. CURRENCY_CHANGED goes out before TOWER_PLACED so the HUD and
+  // the currency seam update before the tower appears.
   placeTower(type: string, x: number, y: number): PlacedTower | null {
     const s = this.currentState;
     if (!s.placementActive || s.selectedTowerType !== type) return null;
+    const cost = this.costOf(type);
+    if (s.currency < cost) return null; // G47: a purchase that would go below zero is refused
     const tower: PlacedTower = {
       id: s.placedTowers.length + 1,
       type,
@@ -177,9 +189,11 @@ export class GameStateManager {
       y,
       level: 1,
     };
+    s.currency -= cost;
     s.placedTowers = [...s.placedTowers, tower];
     s.selectedTowerType = null;
     s.placementActive = false;
+    this.events.emit(CURRENCY_CHANGED, { currency: s.currency });
     this.events.emit(TOWER_PLACED, { tower });
     this.events.emit(TOWER_TYPE_SELECTED, { type: null });
     return tower;
@@ -192,6 +206,13 @@ export class GameStateManager {
     if (id === s.selectedTowerId) return;
     s.selectedTowerId = id;
     this.events.emit(TOWER_SELECTED, { id });
+  }
+
+  // G36: the cost always comes from the tower's data configuration. No type
+  // outside the configuration exists this phase, so a missing one costs 0 —
+  // its failure, if any, is the placement rules' job, not the funds guard's.
+  private costOf(type: string): number {
+    return TOWER_TYPES.find((c) => c.id === type)?.cost ?? 0;
   }
 
   private waveState(): WaveStateChangedPayload {

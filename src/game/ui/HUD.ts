@@ -13,6 +13,11 @@ import { ACCENT, DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js
 // can exclude the bar from battlefield pointer input.
 export const HUD_BAR_HEIGHT = 48;
 
+// The bar is a screen overlay: it renders above the battlefield objects
+// (towers, range circles, enemies), which are created after it and would
+// otherwise draw over it at the default depth.
+const UI_DEPTH = 10;
+
 // G16–G20: the fixed top bar, screen-relative (G18). It reads the manager's
 // state on each event and keeps no copy (G17, Q5). The pause button toggles
 // the manager's state (G14); the Start Wave button starts the test wave
@@ -46,14 +51,18 @@ export class HUD {
     this.manager = manager;
 
     // G16, G18: the bar — ui-bg with a 2px ink bottom border (V2).
-    scene.add.rectangle(
-      DESIGN_WIDTH / 2,
-      HUD_BAR_HEIGHT / 2,
-      DESIGN_WIDTH,
-      HUD_BAR_HEIGHT,
-      hexColor(UI_BG),
-    );
-    scene.add.rectangle(DESIGN_WIDTH / 2, HUD_BAR_HEIGHT - 1, DESIGN_WIDTH, 2, hexColor(INK));
+    scene.add
+      .rectangle(
+        DESIGN_WIDTH / 2,
+        HUD_BAR_HEIGHT / 2,
+        DESIGN_WIDTH,
+        HUD_BAR_HEIGHT,
+        hexColor(UI_BG),
+      )
+      .setDepth(UI_DEPTH);
+    scene.add
+      .rectangle(DESIGN_WIDTH / 2, HUD_BAR_HEIGHT - 1, DESIGN_WIDTH, 2, hexColor(INK))
+      .setDepth(UI_DEPTH);
 
     // G16, G20: health, currency and wave, left to right, pixel font, integers.
     const y = HUD_BAR_HEIGHT / 2;
@@ -65,10 +74,11 @@ export class HUD {
     const bx = DESIGN_WIDTH - 24 - HUD.BUTTON / 2;
     this.button = scene.add
       .rectangle(bx, y, HUD.BUTTON, HUD.BUTTON, hexColor(UI_BG))
-      .setStrokeStyle(2, hexColor(INK));
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
     this.glyph = [
-      scene.add.rectangle(bx - 8, y, 6, 24, hexColor(UI_TEXT)),
-      scene.add.rectangle(bx + 8, y, 6, 24, hexColor(UI_TEXT)),
+      scene.add.rectangle(bx - 8, y, 6, 24, hexColor(UI_TEXT)).setDepth(UI_DEPTH),
+      scene.add.rectangle(bx + 8, y, 6, 24, hexColor(UI_TEXT)).setDepth(UI_DEPTH),
     ];
 
     this.button.setInteractive({ useHandCursor: true });
@@ -83,10 +93,12 @@ export class HUD {
     const sx = HUD.START_WAVE_X;
     this.startWaveButton = scene.add
       .rectangle(sx, y, HUD.START_WAVE_W, HUD.START_WAVE_H, hexColor(ACCENT))
-      .setStrokeStyle(2, hexColor(INK));
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
     this.startWaveLabel = scene.add
       .text(sx, y, 'Start Wave', { fontFamily: HUD.FONT, fontSize: '16px', color: INK })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(UI_DEPTH);
     this.startWaveButton.setInteractive({ useHandCursor: true });
     this.startWaveButton.on('pointerdown', () => this.startWaveDown());
     this.startWaveButton.on('pointerup', () => this.startWaveUp());
@@ -106,7 +118,8 @@ export class HUD {
   private stat(x: number, y: number): Phaser.GameObjects.Text {
     return this.scene.add
       .text(x, y, '', { fontFamily: HUD.FONT, fontSize: '16px', color: UI_TEXT })
-      .setOrigin(0, 0.5);
+      .setOrigin(0, 0.5)
+      .setDepth(UI_DEPTH);
   }
 
   // G17: read the state fresh on every event — the HUD keeps no copy (Q5).

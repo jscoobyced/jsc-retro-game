@@ -291,6 +291,108 @@ describe('placement state (G12, G13, G43)', () => {
     expect(manager.state.placedTowers).toHaveLength(2);
   });
 
+  it('selecting an unaffordable type is a silent no-op: no event, no state change (G45)', () => {
+    const manager = new GameStateManager();
+    const typeEvents: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_TYPE_SELECTED, (payload) => typeEvents.push(payload));
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464); // 100 → 50
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 560, 464); // 50 → 0
+
+    manager.selectTowerType('basic'); // currency 0 < cost 50
+
+    // the rejected selection added no fifth event
+    expect(typeEvents).toEqual([
+      { type: 'basic' },
+      { type: null },
+      { type: 'basic' },
+      { type: null },
+    ]);
+    expect(manager.state.selectedTowerType).toBe(null);
+    expect(manager.state.placementActive).toBe(false);
+    expect(manager.state.currency).toBe(0);
+  });
+
+  it('placeTower() deducts the cost exactly once and emits CURRENCY_CHANGED before TOWER_PLACED (G44, G46)', () => {
+    const manager = new GameStateManager();
+    const sequence: string[] = [];
+    manager.on(CURRENCY_CHANGED, () => sequence.push('currency'));
+    manager.on(TOWER_PLACED, () => sequence.push('placed'));
+    manager.on(TOWER_TYPE_SELECTED, () => sequence.push('type'));
+
+    manager.selectTowerType('basic');
+    const tower = manager.placeTower('basic', 512, 464);
+
+    expect(sequence).toEqual(['type', 'currency', 'placed', 'type']);
+    expect(manager.state.currency).toBe(50);
+    expect(manager.state.placedTowers).toEqual([tower]);
+  });
+
+  it('a purchase that would take currency below zero is refused: no tower, no deduction, no event (G47)', () => {
+    const manager = new GameStateManager();
+    const currencyEvents: GameEventMap[typeof CURRENCY_CHANGED][] = [];
+    const placedEvents: GameEventMap[typeof TOWER_PLACED][] = [];
+    manager.on(CURRENCY_CHANGED, (payload) => currencyEvents.push(payload));
+    manager.on(TOWER_PLACED, (payload) => placedEvents.push(payload));
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464); // 100 → 50
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 560, 464); // 50 → 0
+    manager.selectTowerType('basic'); // rejected: currency 0 < cost 50
+
+    const tower = manager.placeTower('basic', 608, 464);
+
+    expect(tower).toBeNull();
+    expect(currencyEvents).toEqual([{ currency: 50 }, { currency: 0 }]);
+    expect(placedEvents).toHaveLength(2);
+    expect(manager.state.placedTowers).toHaveLength(2);
+    expect(manager.state.currency).toBe(0);
+    expect(manager.state.placementActive).toBe(false);
+  });
+
+  it('cancelling and a rejected selection never deduct currency (G47)', () => {
+    const manager = new GameStateManager();
+    const currencyEvents: GameEventMap[typeof CURRENCY_CHANGED][] = [];
+    manager.on(CURRENCY_CHANGED, (payload) => currencyEvents.push(payload));
+
+    manager.selectTowerType('basic');
+    manager.selectTowerType(null); // cancel: no deduction
+    manager.selectTowerType('basic');
+    manager.selectTowerType('basic'); // re-select toggles placement off: no deduction
+    expect(currencyEvents).toEqual([]);
+
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464); // 100 → 50
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 560, 464); // 50 → 0
+    manager.selectTowerType('basic'); // rejected: no deduction
+
+    expect(currencyEvents).toEqual([{ currency: 50 }, { currency: 0 }]);
+    expect(manager.state.currency).toBe(0);
+  });
+
+  it('the full budget: two purchases take 100 → 50 → 0, and the third selection is rejected (G47, G48)', () => {
+    const manager = new GameStateManager();
+    const typeEvents: GameEventMap[typeof TOWER_TYPE_SELECTED][] = [];
+    manager.on(TOWER_TYPE_SELECTED, (payload) => typeEvents.push(payload));
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464); // 100 → 50
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 560, 464); // 50 → 0
+    manager.selectTowerType('basic'); // rejected: currency 0 < cost 50
+
+    expect(manager.state.currency).toBe(0);
+    expect(manager.state.placedTowers).toHaveLength(2);
+    expect(manager.state.placementActive).toBe(false);
+    expect(typeEvents).toEqual([
+      { type: 'basic' },
+      { type: null },
+      { type: 'basic' },
+      { type: null },
+    ]);
+  });
+
   it('placeTower() with no active placement is a no-op returning null (G43, unhappy path)', () => {
     const manager = new GameStateManager();
     const placedEvents: GameEventMap[typeof TOWER_PLACED][] = [];
@@ -331,7 +433,7 @@ describe('placement state (G12, G13, G43)', () => {
     expect(events).toEqual([{ id: 1 }, { id: null }]);
   });
 
-  it('placement never touches health, currency or wave (intent SC7)', () => {
+  it('placement is a purchase: two purchases deduct the full 100, leaving health and wave untouched (G44, G47)', () => {
     const manager = new GameStateManager();
     manager.selectTowerType('basic');
     manager.placeTower('basic', 512, 464);
@@ -339,7 +441,7 @@ describe('placement state (G12, G13, G43)', () => {
     manager.placeTower('basic', 560, 464);
 
     expect(manager.state.playerHealth).toBe(100);
-    expect(manager.state.currency).toBe(100);
+    expect(manager.state.currency).toBe(0);
     expect(manager.state.wave).toBe(1);
   });
 });

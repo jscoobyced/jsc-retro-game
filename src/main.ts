@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import './styles/main.css';
 import { gameConfig } from './game/config/game.config.js';
 import {
+  CURRENCY_CHANGED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_TYPE_SELECTED,
@@ -61,6 +62,14 @@ const syncPlacement = (): void => {
 syncPlacement();
 manager.on(TOWER_PLACED, syncPlacement);
 manager.on(TOWER_TYPE_SELECTED, syncPlacement);
+
+// The currency seam (T3): the player's currency (G44), projected on load and
+// on every purchase.
+const syncCurrency = (): void => {
+  app.dataset.currency = String(manager.state.currency);
+};
+syncCurrency();
+manager.on(CURRENCY_CHANGED, syncCurrency);
 
 // Rotate prompt (G21): a page-level DOM overlay over whatever scene is active.
 // It lives here, not in a scene, because index.html owns only the canvas

@@ -15,8 +15,14 @@ const CANCEL = { x: 298, y: 492 };
 const VALID_TAP = { x: 504, y: 456 };
 // On the top path band — snaps to (480, 144), inside the band.
 const PATH_TAP = { x: 480, y: 140 };
+// Open terrain below the bottom band — snaps to (672, 464), one footprint
+// clear of the first tower at (512, 464) and clear of the bottom band (ends
+// at y 404) and BLOCKED_AREAS.
+const SECOND_VALID_TAP = { x: 672, y: 456 };
 
-test('placement: enter, place, invalid tap, cancel', async ({ page }, testInfo) => {
+test('placement: enter, place, invalid tap, cancel, second purchase, unaffordable', async ({
+  page,
+}, testInfo) => {
   // Q2: collect page errors and error-level console messages.
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
@@ -48,6 +54,7 @@ test('placement: enter, place, invalid tap, cancel', async ({ page }, testInfo) 
   await expect(app).toHaveAttribute('data-game-status', 'PLAYING');
   await expect(app).toHaveAttribute('data-placed-towers', '0');
   await expect(app).toHaveAttribute('data-placement-active', 'false');
+  await expect(app).toHaveAttribute('data-currency', '100');
   await testInfo.attach('game-scene', { body: await page.screenshot(), contentType: 'image/png' });
 
   // G38: the card tap enters placement mode.
@@ -58,29 +65,58 @@ test('placement: enter, place, invalid tap, cancel', async ({ page }, testInfo) 
     contentType: 'image/png',
   });
 
-  // G41: a tap on valid terrain places exactly one tower and exits the mode.
+  // G41, G44: a tap on valid terrain places exactly one tower, deducts the
+  // cost once, and exits the mode.
   await tapAt(VALID_TAP);
   await expect(app).toHaveAttribute('data-placed-towers', '1');
   await expect(app).toHaveAttribute('data-placement-active', 'false');
+  await expect(app).toHaveAttribute('data-currency', '50');
   await testInfo.attach('tower-placed', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
 
   // G41: re-entering and tapping the path places nothing and keeps the mode
-  // active — the count must still be exactly one.
+  // active — the count must still be exactly one and the currency untouched.
   await tapAt(CARD);
   await expect(app).toHaveAttribute('data-placement-active', 'true');
   await tapAt(PATH_TAP);
   expect(await app.getAttribute('data-placed-towers')).toBe('1');
   await expect(app).toHaveAttribute('data-placement-active', 'true');
+  await expect(app).toHaveAttribute('data-currency', '50');
   await testInfo.attach('invalid-tap', { body: await page.screenshot(), contentType: 'image/png' });
 
-  // G39: the Cancel button exits placement mode without placing.
+  // G39, G47: the Cancel button exits placement mode without placing and
+  // without deducting.
   await tapAt(CANCEL);
   await expect(app).toHaveAttribute('data-placement-active', 'false');
   expect(await app.getAttribute('data-placed-towers')).toBe('1');
+  await expect(app).toHaveAttribute('data-currency', '50');
   await testInfo.attach('cancelled', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // G44: the second purchase — a valid tap places the second tower and takes
+  // the currency from 50 to 0.
+  await tapAt(CARD);
+  await expect(app).toHaveAttribute('data-placement-active', 'true');
+  await tapAt(SECOND_VALID_TAP);
+  await expect(app).toHaveAttribute('data-placed-towers', '2');
+  await expect(app).toHaveAttribute('data-placement-active', 'false');
+  await expect(app).toHaveAttribute('data-currency', '0');
+  await testInfo.attach('second-purchase', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+
+  // G45, G48: at currency 0 the card is unaffordable — tapping it does not
+  // flip the placement seam and the currency stays at 0.
+  await tapAt(CARD);
+  await expect(app).toHaveAttribute('data-placement-active', 'false');
+  await expect(app).toHaveAttribute('data-currency', '0');
+  expect(await app.getAttribute('data-placed-towers')).toBe('2');
+  await testInfo.attach('unaffordable', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

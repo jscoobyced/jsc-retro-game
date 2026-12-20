@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BASIC_TOWER, TOWER_TYPES } from '../data/tower.js';
 import { TOWER_SIZE } from '../entities/Tower.js';
 import {
+  CURRENCY_CHANGED,
   TOWER_SELECTED,
   TOWER_TYPE_SELECTED,
   type TowerSelectedPayload,
@@ -11,15 +12,22 @@ import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
 import { ACCENT, DESIGN_HEIGHT, ENEMY, INK, TOWER, UI_BG, UI_TEXT } from '../utils/constants.js';
 
-// G38–G39, G42: the bottom-left dock per the chosen mockup — the tower card
-// (230px wide, 16px from the left and bottom edges, grown to fit its text)
-// and the Cancel button (88×44 at top-left (254, 480)). The card tap toggles
-// placement for the Basic Tower; the ghost
+// G38–G39, G42, G48: the bottom-left dock per the chosen mockup — the tower
+// card (230px wide, 16px from the left and bottom edges, grown to fit its
+// text) and the Cancel button (88×44 at top-left (254, 480)). The card tap
+// toggles placement for the Basic Tower; the ghost
 // preview (G39) lives here too: the tower fill at 50% opacity with a valid
 // state (2px accent outline + ui-text check) or an invalid one (2px dashed
 // enemy outline + enemy cross) — never color alone (V3). On TOWER_SELECTED
-// the card surface switches to the information display (G42). The dock keeps
-// no copy of the state (G17, Q5).
+// the card surface switches to the information display (G42). While the
+// currency is below the cost, the card's contents dim to 50% and a padlock
+// glyph shows at the card's center — the unaffordable state (G48), also never
+// color alone (V3). The dock keeps no copy of the state (G17, Q5).
+// The dock is a screen overlay: it renders above the battlefield objects
+// (towers, range circles, enemies), which are created after it and would
+// otherwise draw over it at the default depth.
+const UI_DEPTH = 10;
+
 export class TowerSelectionPanel {
   // G38: the card is 230px wide and 16px from the left and bottom edges
   // (bottom-anchored, like the mockup's dock) and grows to fit its text: the
@@ -41,6 +49,7 @@ export class TowerSelectionPanel {
   private readonly infoText: Phaser.GameObjects.Text;
   private readonly cancel: Phaser.GameObjects.Rectangle;
   private readonly cancelLabel: Phaser.GameObjects.Text;
+  private readonly padlock: Phaser.GameObjects.Graphics;
   private readonly ghost: Phaser.GameObjects.Graphics;
   private ghostActive = false;
   private cancelHeld = false;
@@ -67,10 +76,12 @@ export class TowerSelectionPanel {
     // with the placement state (TOWER_TYPE_SELECTED).
     this.card = scene.add
       .rectangle(x + w / 2, y + h / 2, w, h, hexColor(UI_BG))
-      .setStrokeStyle(2, hexColor(INK));
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
     this.icon = scene.add
       .rectangle(x + 12 + 20, y + 10 + 20, 36, 36, hexColor(TOWER))
-      .setStrokeStyle(2, hexColor(INK));
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
     this.nameText = this.text(
       x + 12 + 40 + 12,
       y + 10,
@@ -97,6 +108,39 @@ export class TowerSelectionPanel {
       UI_TEXT,
       'system-ui, sans-serif',
     ).setWordWrapWidth(150);
+    // G48: the padlock glyph — one Graphics, hidden until the card is
+    // unaffordable, drawn 1:1 with the mockup: its 32×30 box is centered on
+    // the card's center, so every mockup coordinate maps as (cx + px - 16,
+    // cy + py - 15). A 24×16 ui-text body with a 2px ink stroke, a 6×6 ink
+    // keyhole at the body's center, and the shackle stroked twice on the same
+    // path — 6px ink under 2px ui-text = the mockup's 2px ui-text shackle
+    // with a 2px ink outline on each side (the shackle is ui-text, never
+    // plain ink: ink on ui-bg does not read).
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    this.padlock = scene.add.graphics();
+    this.padlock.lineStyle(6, hexColor(INK));
+    this.padlock.beginPath();
+    this.padlock.moveTo(cx - 6, cy - 1);
+    this.padlock.lineTo(cx - 6, cy - 7);
+    this.padlock.lineTo(cx + 6, cy - 7);
+    this.padlock.lineTo(cx + 6, cy - 1);
+    this.padlock.strokePath();
+    this.padlock.lineStyle(2, hexColor(UI_TEXT));
+    this.padlock.beginPath();
+    this.padlock.moveTo(cx - 6, cy - 1);
+    this.padlock.lineTo(cx - 6, cy - 7);
+    this.padlock.lineTo(cx + 6, cy - 7);
+    this.padlock.lineTo(cx + 6, cy - 1);
+    this.padlock.strokePath();
+    this.padlock.fillStyle(hexColor(UI_TEXT));
+    this.padlock.fillRect(cx - 12, cy - 3, 24, 16);
+    this.padlock.lineStyle(2, hexColor(INK));
+    this.padlock.strokeRect(cx - 12, cy - 3, 24, 16);
+    this.padlock.fillStyle(hexColor(INK));
+    this.padlock.fillRect(cx - 3, cy + 2, 6, 6);
+    this.padlock.setVisible(false);
+    this.padlock.setDepth(UI_DEPTH);
     // G42: the information display — the card's surface while a placed tower
     // is selected. Read from state + config on the event; informational only.
     this.infoText = scene.add
@@ -105,7 +149,8 @@ export class TowerSelectionPanel {
         fontSize: '11px',
         color: UI_TEXT,
       })
-      .setOrigin(0, 0.5);
+      .setOrigin(0, 0.5)
+      .setDepth(UI_DEPTH);
     this.infoText.setVisible(false);
 
     // G39: the Cancel button — ui-bg fill, 2px ink border, pressed = 2px
@@ -113,7 +158,8 @@ export class TowerSelectionPanel {
     const c = TowerSelectionPanel.CANCEL;
     this.cancel = scene.add
       .rectangle(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, hexColor(UI_BG))
-      .setStrokeStyle(2, hexColor(INK));
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
     this.cancelLabel = this.text(
       c.x + c.w / 2,
       c.y + c.h / 2,
@@ -151,6 +197,9 @@ export class TowerSelectionPanel {
 
     manager.on(TOWER_TYPE_SELECTED, this.onTypeSelected);
     manager.on(TOWER_SELECTED, this.onTowerSelected);
+    manager.on(CURRENCY_CHANGED, this.applyAffordability);
+    // the constructor applies the initial state (currency 100 → normal)
+    this.applyAffordability();
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.unsubscribe);
   }
 
@@ -165,7 +214,8 @@ export class TowerSelectionPanel {
   ): Phaser.GameObjects.Text {
     return this.scene.add
       .text(x, y, content, { fontFamily: family, fontSize: `${size}px`, color })
-      .setOrigin(originX, 0);
+      .setOrigin(originX, 0)
+      .setDepth(UI_DEPTH);
   }
 
   // G35: the scene's pointer logic ignores any point inside the dock.
@@ -195,6 +245,21 @@ export class TowerSelectionPanel {
     if (!this.ghostActive) this.ghost.setVisible(false);
   };
 
+  // G48: the unaffordable state — the card's contents dim to 50% and the
+  // padlock shows, derived from the currency-vs-cost comparison (Q5: no
+  // stored copy) and re-evaluated on every CURRENCY_CHANGED. The card surface
+  // and border stay full, as in the mockup.
+  private readonly applyAffordability = (): void => {
+    const affordable = this.manager.state.currency >= BASIC_TOWER.cost;
+    const alpha = affordable ? 1 : 0.5;
+    this.icon.setAlpha(alpha);
+    this.nameText.setAlpha(alpha);
+    this.costText.setAlpha(alpha);
+    this.descText.setAlpha(alpha);
+    // the padlock rides the card face — never over the information display (G42)
+    this.padlock.setVisible(!affordable && !this.infoText.visible);
+  };
+
   private readonly onTowerSelected = (payload: TowerSelectedPayload): void => {
     const tower =
       payload.id === null
@@ -214,6 +279,9 @@ export class TowerSelectionPanel {
         );
       }
     }
+    // the padlock must not cover the information display, and must come back
+    // when it is dismissed while unaffordable
+    this.applyAffordability();
   };
 
   private drawGhost(x: number, y: number, valid: boolean): void {
@@ -277,5 +345,6 @@ export class TowerSelectionPanel {
   private readonly unsubscribe = (): void => {
     this.manager.off(TOWER_TYPE_SELECTED, this.onTypeSelected);
     this.manager.off(TOWER_SELECTED, this.onTowerSelected);
+    this.manager.off(CURRENCY_CHANGED, this.applyAffordability);
   };
 }
