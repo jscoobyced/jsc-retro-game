@@ -49,7 +49,7 @@ src/
       GameStateManager.ts     # the single source of truth (G11–G15, G43–G48, G52) and the centralized economy: the balance, the bounty and spend methods, the lives, the GAME_OVER and VICTORY transitions, and reset (G58–G66)
     ui/
       HUD.ts                  # lives, currency, wave number with total and status, Start/Next Wave button, pause button (G16–G20, G32–G34, G67)
-      TowerSelectionPanel.ts  # G38, G39, G48: the panel (with the unaffordable card state), the ghost preview, the Cancel button
+      TowerSelectionPanel.ts  # G38, G39, G48, G68: the panel (with the unaffordable card state and its tap response), the ghost preview, the Cancel button
     events/
       GameEvents.ts           # typed event names and payload types (A5, G13) — plus TOWER_TYPE_SELECTED, TOWER_PLACED, TOWER_SELECTED (G43), ENEMY_DAMAGED, ENEMY_DEFEATED (G52), and ENEMY_ESCAPED, WAVE_STARTED, WAVE_COMPLETED (G13, G58, G61)
     utils/

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_POINTS } from '../../src/game/data/path.js';
-import { BASIC_ENEMY, SPAWN_INTERVAL_MS, WAVE_SIZE } from '../../src/game/data/enemy.js';
+import { BASIC_ENEMY } from '../../src/game/data/enemy.js';
 import {
   bandIntersectsRect,
   bandOutline,
@@ -90,10 +90,15 @@ describe('bandIntersectsRect (G7, G40)', () => {
   });
 });
 
-describe('battlefield config (G25, G30)', () => {
+describe('battlefield config (G25, G59)', () => {
   it("is the spec's values", () => {
-    expect(BASIC_ENEMY).toEqual({ health: 100, speed: 80, size: 32 });
-    expect(WAVE_SIZE).toBe(5);
-    expect(SPAWN_INTERVAL_MS).toBe(1000);
+    expect(BASIC_ENEMY).toEqual({
+      id: 'basic',
+      health: 100,
+      speed: 80,
+      size: 32,
+      reward: 10,
+      escapeDamage: 10,
+    });
   });
 });

@@ -225,7 +225,7 @@ describe('CombatSystem: damage and defeat (G52)', () => {
 
     // The manager-level count happens at the deferred step — one call, one
     // ENEMY_DEFEATED (G52).
-    manager.enemyDefeated(target.getId());
+    manager.enemyDefeated(target.getId(), 10);
     expect(defeated).toEqual([7]);
   });
 
@@ -256,6 +256,7 @@ describe('CombatSystem: wave completion through the manager (G31, G52)', () => {
     const waves: number[] = [];
     manager.on(WAVE_CHANGED, (payload) => waves.push(payload.wave));
 
+    manager.start();
     manager.startWave();
     manager.enemySpawned();
     manager.enemySpawned(); // active 2, to-spawn 3
@@ -274,7 +275,7 @@ describe('CombatSystem: wave completion through the manager (G31, G52)', () => {
     combat.resolveImpact(fire(b), b);
     // the deferred step: the scene drains and hands each defeat to the spawner
     const drained = combat.drainDefeated();
-    for (const e of drained) manager.enemyDefeated(e.getId());
+    for (const e of drained) manager.enemyDefeated(e.getId(), 10);
 
     expect(drained).toEqual([a, b]);
     expect(manager.state.defeatedEnemies).toBe(2);

@@ -30,3 +30,13 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 | `tests/e2e/waves.spec.ts`         | T3: tower placed, wave 1 started, a defeat raises the currency seam by the bounty, an escape lowers the lives seam by the escape damage, the wave completes and the button press starts wave 2 (G58, G60, G61) — via the seam attributes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 The e2e tests need a browser; this container has a headless Chromium at `/ms-playwright`. Its build must match the one the installed Playwright expects — currently it doesn't (the browser is newer), so the tests run here through the bridge documented in `docs/STATUS.md` (Harness).
+
+## Not tested
+
+The ids below have no unit test: they are visual or interactive, inside the scene and UI code that T2 excludes from the coverage floor, and T1 assigns them to the ui-check (and, where a path reaches them, the e2e tests) instead. Each is re-verified by the ui-check at the Test stage of this change.
+
+- **G32** — the "Start Wave"/"Next Wave" label derivation in the HUD (the label is visual; the e2e taps the same button coordinates either way).
+- **G5, G66** — the end screen as an in-scene overlay and the Menu button's return to `MainMenuScene`. The fresh-state half is unit-tested (`game-state.test.ts`, the `reset` describe); the overlay and the scene transition are scene code.
+- **G65** — the overlay's appearance (dim, panel, title tone, summary) and its block of the battlefield input beneath it.
+- **G67** — the HUD wave readout (the "Wave n/total" text, the progress bar's fill, the "N left"/"Ready" count, the "Lives" label).
+- **G68** — the feedback markers (the bounty, cost and escape chips, the wave-cleared banner, the unaffordable card's tap response).

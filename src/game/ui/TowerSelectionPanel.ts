@@ -177,6 +177,11 @@ export class TowerSelectionPanel {
 
     this.card.setInteractive({ useHandCursor: true });
     this.card.on('pointerdown', () => {
+      // G68: an unaffordable tap shows the cost chip near the card; the
+      // rejection itself stays in the manager's funds guard (G45).
+      if (this.manager.state.currency < BASIC_TOWER.cost) {
+        this.costChip();
+      }
       // G38: the card tap toggles placement for the type (G39).
       this.manager.selectTowerType(BASIC_TOWER.id);
     });
@@ -244,6 +249,30 @@ export class TowerSelectionPanel {
     this.card.setStrokeStyle(2, hexColor(this.ghostActive ? ACCENT : INK));
     if (!this.ghostActive) this.ghost.setVisible(false);
   };
+
+  // G68, mockup: the cost chip on an unaffordable card tap — the same chip
+  // surface as the battlefield markers: ui-bg, 2px ink border, 12px sign-led,
+  // brief and self-removing, never interactive.
+  private costChip(): void {
+    const x = this.cardBox.x + this.cardBox.w / 2;
+    const y = this.cardBox.y - 20;
+    const label = this.scene.add
+      .text(x, y, `-${BASIC_TOWER.cost}`, {
+        fontFamily: TowerSelectionPanel.FONT,
+        fontSize: '12px',
+        color: UI_TEXT,
+      })
+      .setOrigin(0.5)
+      .setDepth(UI_DEPTH + 1);
+    const plate = this.scene.add
+      .rectangle(x, y, label.width + 16, 28, hexColor(UI_BG))
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
+    this.scene.time.delayedCall(1000, () => {
+      label.destroy();
+      plate.destroy();
+    });
+  }
 
   // G48: the unaffordable state — the card's contents dim to 50% and the
   // padlock shows, derived from the currency-vs-cost comparison (Q5: no

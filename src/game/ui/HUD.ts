@@ -2,12 +2,14 @@ import Phaser from 'phaser';
 import {
   CURRENCY_CHANGED,
   HEALTH_CHANGED,
+  STATUS_CHANGED,
   WAVE_CHANGED,
   WAVE_STATE_CHANGED,
 } from '../events/GameEvents.js';
-import { GameStateManager } from '../managers/GameStateManager.js';
+import { WAVES } from '../data/waves.js';
+import { GameStateManager, isTerminal } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, DESIGN_WIDTH, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
+import { ACCENT, DESIGN_WIDTH, INK, PAGE_BG, UI_BG, UI_TEXT } from '../utils/constants.js';
 
 // G35: the bar's 48px extent (three 16px cells, V4) — exported so the scene
 // can exclude the bar from battlefield pointer input.
@@ -20,15 +22,21 @@ const UI_DEPTH = 10;
 
 // G16–G20: the fixed top bar, screen-relative (G18). It reads the manager's
 // state on each event and keeps no copy (G17, Q5). The pause button toggles
-// the manager's state (G14); the Start Wave button starts the test wave
-// (G32–G34) and is disabled while a wave is active.
+// the manager's state (G14); the Start/Next Wave button starts the current
+// wave (G32–G34, G58) and is disabled while a wave is active or the game is
+// terminal (G31).
 export class HUD {
   private static readonly BUTTON = 44; // ≥ 44×44 hit area (G19)
-  // G32: the Start Wave button, 184×44 (hit area ≥44×44), centered in the bar
-  // to the left of pause — the mockup's geometry, the spec's hit area wins.
+  // G32: the Start/Next Wave button, 184×44 (hit area ≥44×44), centered in the
+  // bar to the left of pause — the mockup's geometry, the spec's hit area wins.
   private static readonly START_WAVE_X = 788;
   private static readonly START_WAVE_W = 184;
   private static readonly START_WAVE_H = 44;
+  // G67, mockup: the wave readout — "Wave n/total" at (500, 5), the 96×8 bar
+  // (2px ink border, 4px inner height) below it, the count beside it.
+  private static readonly WAVE_NUM = { x: 500, y: 5 };
+  private static readonly BAR = { x: 548, y: 31, w: 96, h: 8 };
+  private static readonly COUNT = { x: 604, y: 31 };
   // The pressed variant of accent (V2: "pressed: darker fill"), as on Play.
   private static readonly PRESSED = '#b8933f';
   // V5. Quoted: Phaser joins the font string unquoted (TextStyle._font) and
@@ -39,7 +47,9 @@ export class HUD {
   private readonly manager: GameStateManager;
   private healthText: Phaser.GameObjects.Text;
   private currencyText: Phaser.GameObjects.Text;
-  private waveText: Phaser.GameObjects.Text;
+  private waveNumText: Phaser.GameObjects.Text;
+  private barFill: Phaser.GameObjects.Rectangle;
+  private waveCountText: Phaser.GameObjects.Text;
   private button: Phaser.GameObjects.Rectangle;
   private glyph: Phaser.GameObjects.Rectangle[];
   private startWaveButton: Phaser.GameObjects.Rectangle;
@@ -64,11 +74,44 @@ export class HUD {
       .rectangle(DESIGN_WIDTH / 2, HUD_BAR_HEIGHT - 1, DESIGN_WIDTH, 2, hexColor(INK))
       .setDepth(UI_DEPTH);
 
-    // G16, G20: health, currency and wave, left to right, pixel font, integers.
+    // G16, G20: lives and currency, left to right, pixel font, integers.
     const y = HUD_BAR_HEIGHT / 2;
     this.healthText = this.stat(24, y);
     this.currencyText = this.stat(288, y);
-    this.waveText = this.stat(576, y);
+
+    // G67: the wave readout per the mockup — the number over the 96×8 bar,
+    // whose accent fill is the fraction of the wave's enemies still to
+    // resolve (empty while idle), and the count beside it.
+    this.waveNumText = this.scene.add
+      .text(HUD.WAVE_NUM.x, HUD.WAVE_NUM.y, '', {
+        fontFamily: HUD.FONT,
+        fontSize: '16px',
+        color: UI_TEXT,
+      })
+      .setOrigin(0, 0)
+      .setDepth(UI_DEPTH);
+    scene.add
+      .rectangle(HUD.BAR.x, HUD.BAR.y, HUD.BAR.w, HUD.BAR.h, hexColor(PAGE_BG))
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(UI_DEPTH);
+    this.barFill = scene.add
+      .rectangle(
+        HUD.BAR.x - (HUD.BAR.w - 4) / 2,
+        HUD.BAR.y,
+        HUD.BAR.w - 4,
+        HUD.BAR.h - 4,
+        hexColor(ACCENT),
+      )
+      .setOrigin(0, 0.5)
+      .setDepth(UI_DEPTH);
+    this.waveCountText = this.scene.add
+      .text(HUD.COUNT.x, HUD.COUNT.y, '', {
+        fontFamily: HUD.FONT,
+        fontSize: '10px',
+        color: UI_TEXT,
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(UI_DEPTH);
 
     // G19: pause button, top-right, 44×44, ink border, two-bar pause glyph.
     const bx = DESIGN_WIDTH - 24 - HUD.BUTTON / 2;
@@ -109,9 +152,13 @@ export class HUD {
     manager.on(HEALTH_CHANGED, this.refresh);
     manager.on(CURRENCY_CHANGED, this.refresh);
     manager.on(WAVE_CHANGED, this.refresh);
-    // G17: the button's enabled/disabled state comes from the wave event,
-    // never a local copy of the state (Q5).
+    // G67: the bar's fill and the count track every per-enemy resolution.
+    manager.on(WAVE_STATE_CHANGED, this.refresh);
+    // G17: the button's enabled/disabled state comes from the events,
+    // never a local copy of the state (Q5). G31: a terminal status disables
+    // it like an active wave.
     manager.on(WAVE_STATE_CHANGED, this.applyStartWaveState);
+    manager.on(STATUS_CHANGED, this.applyStartWaveState);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribe());
   }
 
@@ -125,10 +172,27 @@ export class HUD {
   // G17: read the state fresh on every event — the HUD keeps no copy (Q5).
   private readonly refresh = (): void => {
     const s = this.manager.state;
-    this.healthText.setText(`Health ${s.playerHealth}`);
+    this.healthText.setText(`Lives ${s.playerHealth}`);
     this.currencyText.setText(`Currency ${s.currency}`);
-    this.waveText.setText(`Wave ${s.wave}`);
+    // G67: "Start Wave" on the first wave, "Next Wave" afterwards; the
+    // WAVE_CHANGED of a completion and the HUD's own construction cover the
+    // rest (reset rebuilds the HUD with the default label).
+    this.startWaveLabel.setText(s.wave === 1 ? 'Start Wave' : 'Next Wave');
+    this.refreshWaveReadout();
   };
+
+  // G67: "Wave n/total", the bar's accent fill — the fraction of the wave's
+  // enemies not yet resolved (to-spawn plus active), empty while the wave is
+  // idle — and the count beside it.
+  private refreshWaveReadout(): void {
+    const s = this.manager.state;
+    const definition = WAVES[s.wave - 1];
+    const total = definition ? definition.groups.reduce((sum, group) => sum + group.count, 0) : 0;
+    const left = s.waveActive ? s.enemiesToSpawn + s.activeEnemies : 0;
+    this.waveNumText.setText(`Wave ${s.wave}/${WAVES.length}`);
+    this.barFill.setSize((HUD.BAR.w - 4) * (total > 0 ? left / total : 0), HUD.BAR.h - 4);
+    this.waveCountText.setText(s.waveActive ? `${left} left` : 'Ready');
+  }
 
   private togglePause(): void {
     if (this.manager.state.status === 'PLAYING') {
@@ -150,7 +214,8 @@ export class HUD {
   // G34: while the wave is active the button is disabled and gives no pressed
   // response — the disabled look is the "wave in progress" indication.
   private startWaveDown(): void {
-    if (this.manager.state.waveActive) return; // disabled: no pressed response
+    const s = this.manager.state;
+    if (s.waveActive || isTerminal(s.status)) return; // disabled: no pressed response
     this.startWaveHeld = true;
     this.manager.startWave();
     this.applyStartWaveState();
@@ -167,7 +232,8 @@ export class HUD {
   // (G17, Q5).
   private readonly applyStartWaveState = (): void => {
     const held = this.startWaveHeld;
-    const disabled = this.manager.state.waveActive && !held;
+    const s = this.manager.state;
+    const disabled = !held && (s.waveActive || isTerminal(s.status));
     const y = HUD_BAR_HEIGHT / 2 + (held ? 2 : 0);
     this.startWaveButton.setFillStyle(hexColor(held ? HUD.PRESSED : disabled ? UI_BG : ACCENT));
     this.startWaveButton.y = y;
@@ -180,6 +246,8 @@ export class HUD {
     this.manager.off(HEALTH_CHANGED, this.refresh);
     this.manager.off(CURRENCY_CHANGED, this.refresh);
     this.manager.off(WAVE_CHANGED, this.refresh);
+    this.manager.off(WAVE_STATE_CHANGED, this.refresh);
     this.manager.off(WAVE_STATE_CHANGED, this.applyStartWaveState);
+    this.manager.off(STATUS_CHANGED, this.applyStartWaveState);
   }
 }

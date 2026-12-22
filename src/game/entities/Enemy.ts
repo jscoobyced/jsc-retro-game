@@ -21,6 +21,8 @@ export class Enemy {
   private readonly points: readonly PathPoint[];
   private readonly length: number;
   private readonly onFinished: () => void;
+  private readonly reward: number; // G59: the type's defeat bounty
+  private readonly escapeDamage: number; // G59: the type's escape damage
   private finished = false;
   private defeated = false;
   private destroyed = false;
@@ -46,6 +48,8 @@ export class Enemy {
     this.barWidth = config.size - 4; // the fill's inset inside the track (V6)
     this.length = totalLength(points);
     this.onFinished = onFinished;
+    this.reward = config.reward;
+    this.escapeDamage = config.escapeDamage;
 
     const entrance = pointAt(points, 0);
     const barY = entrance.y - config.size / 2 - 8 - 4; // 8px clear, 4 = half the bar
@@ -125,6 +129,15 @@ export class Enemy {
 
   getRadius(): number {
     return this.radius;
+  }
+
+  // G59: the type's outcome values, read when the outcome happens.
+  getReward(): number {
+    return this.reward;
+  }
+
+  getEscapeDamage(): number {
+    return this.escapeDamage;
   }
 
   destroy(): void {
