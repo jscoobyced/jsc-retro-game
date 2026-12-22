@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CURRENCY_CHANGED,
+  ENEMY_DAMAGED,
+  ENEMY_DEFEATED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_SELECTED,
@@ -22,6 +24,7 @@ const INITIAL = {
   activeEnemies: 0,
   enemiesToSpawn: 0,
   escapedEnemies: 0,
+  defeatedEnemies: 0,
   placedTowers: [],
   selectedTowerType: null,
   selectedTowerId: null,
@@ -136,7 +139,13 @@ describe('wave state (G11–G13, G31, G33)', () => {
     expect(manager.state.waveActive).toBe(true);
     expect(manager.state.enemiesToSpawn).toBe(5); // WAVE_SIZE, G30
     expect(waveEvents).toEqual([
-      { waveActive: true, activeEnemies: 0, enemiesToSpawn: 5, escapedEnemies: 0 },
+      {
+        waveActive: true,
+        activeEnemies: 0,
+        enemiesToSpawn: 5,
+        escapedEnemies: 0,
+        defeatedEnemies: 0,
+      },
     ]);
   });
 
@@ -154,7 +163,7 @@ describe('wave state (G11–G13, G31, G33)', () => {
     expect(waveEvents).toHaveLength(2); // only the first start emitted
   });
 
-  it('enemySpawned() and enemyEscaped() keep the four fields in step (G13)', () => {
+  it('enemySpawned() and enemyEscaped() keep the five fields in step (G13)', () => {
     const manager = new GameStateManager();
     manager.startWave();
     manager.enemySpawned();
@@ -193,6 +202,7 @@ describe('wave state (G11–G13, G31, G33)', () => {
       activeEnemies: 0,
       enemiesToSpawn: 0,
       escapedEnemies: 5,
+      defeatedEnemies: 0,
     });
   });
 
@@ -205,7 +215,80 @@ describe('wave state (G11–G13, G31, G33)', () => {
 
     // The wave number must not increment for an escape outside a wave.
     expect(waveNumberEvents).toEqual([]);
-    expect(manager.state.wave).toBe(1);
+    expect(manager.state).toMatchObject({ waveActive: false, wave: 1 });
+  });
+
+  it('enemyDamaged() emits ENEMY_DAMAGED once per impact with the id and health, and touches no state field (G52, G13)', () => {
+    const manager = new GameStateManager();
+    const damagedEvents: GameEventMap[typeof ENEMY_DAMAGED][] = [];
+    const waveEvents: WaveStateChangedPayload[] = [];
+    manager.on(ENEMY_DAMAGED, (payload) => damagedEvents.push(payload));
+    manager.on(WAVE_STATE_CHANGED, (payload) => waveEvents.push(payload));
+
+    const before = { ...manager.state, placedTowers: [...manager.state.placedTowers] };
+    manager.enemyDamaged(3, 80);
+    manager.enemyDamaged(3, 60);
+
+    expect(damagedEvents).toEqual([
+      { enemyId: 3, health: 80 },
+      { enemyId: 3, health: 60 },
+    ]);
+    expect(waveEvents).toEqual([]); // damage is not a wave-state change
+    expect(manager.state).toEqual(before); // health lives on the entity, not the state
+  });
+
+  it('enemyDefeated() decrements active, increments defeated, and emits ENEMY_DEFEATED once (G52, G13)', () => {
+    const manager = new GameStateManager();
+    const defeatedEvents: GameEventMap[typeof ENEMY_DEFEATED][] = [];
+    const waveEvents: WaveStateChangedPayload[] = [];
+    manager.on(ENEMY_DEFEATED, (payload) => defeatedEvents.push(payload));
+    manager.on(WAVE_STATE_CHANGED, (payload) => waveEvents.push(payload));
+
+    manager.startWave();
+    manager.enemySpawned();
+    manager.enemySpawned(); // active 2, to-spawn 3
+    manager.enemyDefeated(1);
+
+    expect(manager.state.activeEnemies).toBe(1);
+    expect(manager.state.defeatedEnemies).toBe(1);
+    expect(manager.state.escapedEnemies).toBe(0);
+    expect(defeatedEvents).toEqual([{ enemyId: 1 }]);
+    // the five-field payload travels with the defeat
+    expect(waveEvents.at(-1)).toEqual({
+      waveActive: true,
+      activeEnemies: 1,
+      enemiesToSpawn: 3,
+      escapedEnemies: 0,
+      defeatedEnemies: 1,
+    });
+  });
+
+  it('the wave completes on defeats alone: inactive, wave +1, WAVE_CHANGED (G31, G52)', () => {
+    const manager = new GameStateManager();
+    const waveEvents: WaveStateChangedPayload[] = [];
+    const waveNumberEvents: GameEventMap[typeof WAVE_CHANGED][] = [];
+    const defeatedEvents: GameEventMap[typeof ENEMY_DEFEATED][] = [];
+    manager.on(WAVE_STATE_CHANGED, (payload) => waveEvents.push(payload));
+    manager.on(WAVE_CHANGED, (payload) => waveNumberEvents.push(payload));
+    manager.on(ENEMY_DEFEATED, (payload) => defeatedEvents.push(payload));
+
+    manager.startWave();
+    for (let i = 0; i < 5; i += 1) manager.enemySpawned(); // to-spawn 0, active 5
+    for (let i = 1; i <= 5; i += 1) manager.enemyDefeated(i);
+
+    expect(manager.state.waveActive).toBe(false);
+    expect(manager.state.wave).toBe(2);
+    expect(manager.state.defeatedEnemies).toBe(5);
+    expect(manager.state.escapedEnemies).toBe(0);
+    expect(defeatedEvents).toHaveLength(5);
+    expect(waveNumberEvents).toEqual([{ wave: 2 }]);
+    expect(waveEvents.at(-1)).toEqual({
+      waveActive: false,
+      activeEnemies: 0,
+      enemiesToSpawn: 0,
+      escapedEnemies: 0,
+      defeatedEnemies: 5,
+    });
   });
 });
 

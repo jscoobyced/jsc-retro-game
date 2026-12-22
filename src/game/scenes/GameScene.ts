@@ -11,19 +11,25 @@ import {
   type TowerTypeSelectedPayload,
 } from '../events/GameEvents.js';
 import { Enemy } from '../entities/Enemy.js';
+import { Projectile } from '../entities/Projectile.js';
 import { Tower, TOWER_SIZE } from '../entities/Tower.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
 import { PlacementSystem } from '../systems/PlacementSystem.js';
+import { TargetingSystem, type TowerView } from '../systems/TargetingSystem.js';
 import { WaveSpawner } from '../systems/WaveSpawner.js';
 import { hexColor } from '../utils/color.js';
 import {
+  ACCENT,
   DESIGN_HEIGHT,
   DESIGN_WIDTH,
+  ENEMY,
   GROUND,
   GROUND_SHADOW,
   INK,
   PATH,
   TOWER,
+  UI_TEXT,
 } from '../utils/constants.js';
 import { bandOutline } from '../utils/path.js';
 import { HUD, HUD_BAR_HEIGHT } from '../ui/HUD.js';
@@ -35,6 +41,16 @@ const BAND_HALF_WIDTH = 24;
 // V4: the 16px pixel grid the ghost snaps to (G39).
 const GRID = 16;
 const snap = (v: number): number => Math.round(v / GRID) * GRID;
+
+// G53, mockup 2: the defeat burst — five 4×4 squares in enemy and ui-text
+// tones, offsets from the death position.
+const DEFEAT_BURST: Array<{ dx: number; dy: number; color: string }> = [
+  { dx: -12, dy: -16, color: ENEMY },
+  { dx: 8, dy: -10, color: UI_TEXT },
+  { dx: -8, dy: 8, color: ENEMY },
+  { dx: 6, dy: 10, color: ENEMY },
+  { dx: -2, dy: -4, color: UI_TEXT },
+];
 
 // G6: the 13 terrain clusters from the chosen mockup — 16px pixel clusters in
 // the single shadow tone (V6); none of them touch the path band.
@@ -62,6 +78,13 @@ export default class GameScene extends Phaser.Scene {
   private placement!: PlacementSystem;
   private panel!: TowerSelectionPanel;
   private towers = new Map<number, Tower>();
+  // Spawn-order counter for the enemy ids (C2) — assigned per spawn, never
+  // reused, so targeting tie-breaks are deterministic (G50).
+  private nextEnemyId = 1;
+  // G49, G52: the combat tick (C7) — built in create(), driven from update().
+  private combat!: CombatSystem;
+  // G51: the live projectiles — updated after the enemies, the same tick (C9).
+  private projectiles: Projectile[] = [];
   // Reused for every pointer→world conversion (no per-event allocation).
   private readonly worldPoint = new Phaser.Math.Vector2();
 
@@ -75,11 +98,13 @@ export default class GameScene extends Phaser.Scene {
     // G29: the spawner builds each enemy at the entrance; the enemy hands
     // itself back when it reaches the exit (G28).
     this.spawner = new WaveSpawner(manager, () => {
-      const enemy = new Enemy(this, PATH_POINTS, BASIC_ENEMY, () => {
+      const enemy = new Enemy(this, this.nextEnemyId++, PATH_POINTS, BASIC_ENEMY, () => {
         this.spawner?.enemyExited(enemy);
       });
       return enemy;
     });
+    // G49, G52: the combat systems — pure, driven from update() (C9).
+    this.combat = new CombatSystem(manager, new TargetingSystem());
     // G40: the rules layer — the static path definition, the design-resolution
     // bounds and the map's blocked areas.
     this.placement = new PlacementSystem({
@@ -99,14 +124,43 @@ export default class GameScene extends Phaser.Scene {
     manager.on(TOWER_TYPE_SELECTED, this.onTypeSelected);
   }
 
+  // G49–G52: one tick, in the guard order (C9): spawner, combat, enemies,
+  // projectiles, and only then the deferred defeat step — the single removal
+  // point. An enemy that escapes is removed before any projectile can hit it;
+  // a defeated enemy is removed before the next enemy loop.
   update(_time: number, delta: number): void {
     const spawner = this.spawner;
     const manager = this.registry.get('gameState') as GameStateManager;
     if (!spawner || manager.state.paused) return; // G15: no gameplay time while paused
     spawner.tick(delta);
+    for (const fire of this.combat.tick(delta, this.towerViews(), spawner.activeEnemies)) {
+      // G53: the 6×6 accent muzzle flash at the tower's edge facing the target.
+      const target = fire.target.getPosition();
+      const d = Math.hypot(target.x - fire.x, target.y - fire.y) || 1;
+      this.muzzleFlash(
+        fire.x + ((target.x - fire.x) / d) * (TOWER_SIZE / 2),
+        fire.y + ((target.y - fire.y) / d) * (TOWER_SIZE / 2),
+      );
+      this.projectiles.push(
+        new Projectile(this, fire.x, fire.y, fire.projectileSpeed, fire.target, () => {
+          this.combat.resolveImpact(fire, fire.target);
+        }),
+      );
+    }
     // slice(): enemyExited() splices the list while an update runs (G28).
     for (const enemy of spawner.activeEnemies.slice()) {
-      enemy.update(delta);
+      if (enemy.isAlive()) enemy.update(delta);
+    }
+    for (const projectile of this.projectiles) {
+      if (!projectile.isDestroyed) projectile.update(delta);
+    }
+    this.projectiles = this.projectiles.filter((p) => !p.isDestroyed);
+    // G52: the deferred step — count the defeats, burst them, remove them.
+    for (const enemy of this.combat.drainDefeated()) {
+      const position = enemy.getPosition();
+      spawner.enemyDefeated(enemy);
+      this.defeatBurst(position.x, position.y);
+      enemy.destroy();
     }
   }
 
@@ -124,6 +178,10 @@ export default class GameScene extends Phaser.Scene {
       tower.destroy();
     }
     this.towers.clear();
+    for (const projectile of this.projectiles) {
+      projectile.destroy();
+    }
+    this.projectiles = [];
     for (const enemy of this.spawner?.activeEnemies ?? []) {
       enemy.destroy();
     }
@@ -185,7 +243,10 @@ export default class GameScene extends Phaser.Scene {
   private readonly onTowerPlaced = (payload: TowerPlacedPayload): void => {
     const config = TOWER_TYPES.find((c) => c.id === payload.tower.type);
     if (config) {
-      this.towers.set(payload.tower.id, new Tower(this, config, payload.tower.x, payload.tower.y));
+      this.towers.set(
+        payload.tower.id,
+        new Tower(this, payload.tower.id, config, payload.tower.x, payload.tower.y),
+      );
     }
   };
 
@@ -203,6 +264,30 @@ export default class GameScene extends Phaser.Scene {
     if (payload.type !== null && manager.state.selectedTowerId !== null) {
       manager.selectTower(null);
     }
+  };
+
+  // C10 → C6: the live Tower entities as the combat systems' view.
+  private towerViews(): TowerView[] {
+    return Array.from(this.towers.values(), (t) => {
+      const position = t.getPosition();
+      return { id: t.getId(), x: position.x, y: position.y, config: t.getConfig() };
+    });
+  }
+
+  // G53, mockup 2: the 6×6 accent muzzle flash, brief and self-removing.
+  private readonly muzzleFlash = (x: number, y: number): void => {
+    const flash = this.add.rectangle(x, y, 6, 6, hexColor(ACCENT));
+    this.time.delayedCall(100, () => flash.destroy());
+  };
+
+  // G53, mockup 2: the five-square defeat burst at the death position.
+  private readonly defeatBurst = (x: number, y: number): void => {
+    const squares = DEFEAT_BURST.map((b) =>
+      this.add.rectangle(x + b.dx, y + b.dy, 4, 4, hexColor(b.color)),
+    );
+    this.time.delayedCall(300, () => {
+      for (const square of squares) square.destroy();
+    });
   };
 
   private buildBattlefield(): void {

@@ -8,6 +8,7 @@ import { WaveSpawner } from '../../src/game/systems/WaveSpawner.js';
 // T1, T5: the spawner driven with explicit deltas — no timers, no Phaser.
 
 const fakeEnemy = (): Enemy => ({}) as unknown as Enemy;
+const fakeEnemyWithId = (id: number): Enemy => ({ getId: () => id }) as unknown as Enemy;
 
 // Run the spawner with 100 ms ticks until every enemy has spawned.
 const spawnAll = (spawner: WaveSpawner, manager: GameStateManager): void => {
@@ -133,5 +134,36 @@ describe('WaveSpawner (G29–G31, G33)', () => {
 
     expect(enemies).toHaveLength(WAVE_SIZE + 1);
     expect(manager.state.waveActive).toBe(true);
+  });
+
+  it('enemyDefeated() drops the enemy from the active collection and the wave completes on defeats alone (G29, G31, G52)', () => {
+    const manager = new GameStateManager();
+    const waveNumberEvents: number[] = [];
+    manager.on(WAVE_CHANGED, (payload) => waveNumberEvents.push(payload.wave));
+    const enemies: Enemy[] = [];
+    let nextId = 1;
+    const spawner = new WaveSpawner(manager, () => {
+      const enemy = fakeEnemyWithId(nextId);
+      nextId += 1;
+      enemies.push(enemy);
+      return enemy;
+    });
+
+    manager.startWave();
+    spawnAll(spawner, manager);
+    expect(enemies).toHaveLength(WAVE_SIZE);
+
+    for (const enemy of enemies) spawner.enemyDefeated(enemy);
+
+    expect(manager.state.waveActive).toBe(false);
+    expect(manager.state.activeEnemies).toBe(0);
+    expect(manager.state.defeatedEnemies).toBe(WAVE_SIZE);
+    expect(manager.state.escapedEnemies).toBe(0); // defeats are never counted as escapes
+    expect(manager.state.wave).toBe(2);
+    expect(waveNumberEvents).toEqual([2]);
+    expect(spawner.activeEnemies).toHaveLength(0);
+
+    spawner.tick(100_000); // after completion: no more spawning
+    expect(enemies).toHaveLength(WAVE_SIZE);
   });
 });

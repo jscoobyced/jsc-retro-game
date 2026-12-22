@@ -1,0 +1,326 @@
+<!doctype html>
+<!-- Mockup 2: "Spark". Same combat moment as mockup 1, with the feedback
+     layer: a 6x6 accent muzzle flash at the firing tower, a two-step
+     ink-50% trail behind each 8x8 ui-text projectile, an accent spark at
+     the hit point, and a small 5-square defeat burst where an enemy died. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mockup 2 - Spark</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2')
+          format('woff2');
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 960px;
+        height: 540px;
+        overflow: hidden;
+        background: #14161c;
+      }
+      body {
+        font-family: 'Press Start 2P', monospace;
+        image-rendering: pixelated;
+      }
+      .field {
+        position: absolute;
+        inset: 0;
+        background: #4f7a58;
+      }
+      .field svg {
+        position: absolute;
+        inset: 0;
+      }
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 960px;
+        height: 48px;
+        background: #2b2f3a;
+        border-bottom: 2px solid #262b33;
+      }
+      .stat {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #e8e6df;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      .startwave {
+        position: absolute;
+        left: 696px;
+        top: 6px;
+        width: 184px;
+        height: 36px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        color: #e8e6df;
+        font-size: 16px;
+        line-height: 32px;
+        text-align: center;
+      }
+      .pause {
+        position: absolute;
+        left: 892px;
+        top: 2px;
+        width: 44px;
+        height: 44px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+      }
+      .pause i {
+        position: absolute;
+        top: 10px;
+        width: 6px;
+        height: 24px;
+        background: #e8e6df;
+      }
+      .pause i:first-child {
+        left: 14px;
+      }
+      .pause i:last-child {
+        left: 24px;
+      }
+      .dock {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        display: flex;
+        gap: 8px;
+      }
+      .card {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        padding: 10px 12px;
+      }
+      .card .dim {
+        opacity: 0.5;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .card .icon {
+        width: 40px;
+        height: 40px;
+        flex: none;
+      }
+      .card .name {
+        color: #e8e6df;
+        font-size: 14px;
+      }
+      .card .cost {
+        color: #e8e6df;
+        font-size: 12px;
+        margin-top: 6px;
+      }
+      .card .desc {
+        color: #e8e6df;
+        font-family: system-ui, sans-serif;
+        font-size: 11px;
+        margin-top: 6px;
+        width: 150px;
+      }
+      .lock {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .cancel {
+        width: 88px;
+        height: 44px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        color: #e8e6df;
+        font-family: 'Press Start 2P', monospace;
+        font-size: 12px;
+        line-height: 40px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="field">
+      <svg viewBox="0 0 960 540" width="960" height="540" shape-rendering="crispEdges">
+        <!-- path band: four turns, entrance left edge, exit right edge -->
+        <polygon
+          points="0,116 844,116 844,284 164,284 164,356 960,356 960,404 116,404 116,236 796,236 796,164 0,164"
+          fill="#c9a86a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- terrain clusters (one darker ground tone) -->
+        <g fill="#3f6649">
+          <rect x="32" y="88" width="32" height="16" />
+          <rect x="192" y="80" width="16" height="16" />
+          <rect x="480" y="64" width="32" height="16" />
+          <rect x="904" y="72" width="16" height="16" />
+          <rect x="352" y="192" width="16" height="16" />
+          <rect x="608" y="200" width="32" height="16" />
+          <rect x="920" y="240" width="16" height="16" />
+          <rect x="64" y="304" width="32" height="16" />
+          <rect x="304" y="312" width="16" height="16" />
+          <rect x="704" y="304" width="32" height="16" />
+          <rect x="192" y="448" width="32" height="16" />
+          <rect x="448" y="456" width="16" height="16" />
+          <rect x="720" y="448" width="32" height="16" />
+        </g>
+        <!-- the two purchased towers, off the path, both in range of the band -->
+        <rect
+          x="350"
+          y="56"
+          width="48"
+          height="48"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="430"
+          y="56"
+          width="48"
+          height="48"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- entrance notch (left edge) -->
+        <rect x="0" y="116" width="10" height="48" fill="#262b33" />
+        <!-- exit base (right edge) -->
+        <rect
+          x="904"
+          y="364"
+          width="32"
+          height="32"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- enemy just spawned, full health -->
+        <circle cx="80" cy="140" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="64"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="65" y="109" width="30" height="6" fill="#e5b94f" />
+        <!-- enemy hit by the projectile: filled ui-text (the hit flash) + accent spark -->
+        <circle cx="420" cy="140" r="16" fill="#e8e6df" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="404"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="405" y="109" width="18" height="6" fill="#e5b94f" />
+        <rect x="432" y="130" width="4" height="4" fill="#e5b94f" />
+        <!-- enemy at 60% health -->
+        <circle cx="560" cy="140" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="544"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="545" y="109" width="19" height="6" fill="#e5b94f" />
+        <!-- enemy ahead, full health -->
+        <circle cx="700" cy="140" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="684"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="685" y="109" width="30" height="6" fill="#e5b94f" />
+        <!-- defeat burst where an enemy died: five 4x4 squares, enemy and ui-text tones -->
+        <g>
+          <rect x="288" y="124" width="4" height="4" fill="#c9553e" />
+          <rect x="308" y="130" width="4" height="4" fill="#e8e6df" />
+          <rect x="292" y="148" width="4" height="4" fill="#c9553e" />
+          <rect x="306" y="150" width="4" height="4" fill="#c9553e" />
+          <rect x="298" y="136" width="4" height="4" fill="#e8e6df" />
+        </g>
+        <!-- projectile 1: two-step ink-50% trail behind an 8x8 ui-text square -->
+        <rect x="391" y="106" width="4" height="4" fill="#262b33" fill-opacity="0.5" />
+        <rect x="386" y="101" width="4" height="4" fill="#262b33" fill-opacity="0.5" />
+        <rect x="396" y="112" width="8" height="8" fill="#e8e6df" />
+        <!-- projectile 2, same style -->
+        <rect x="499" y="103" width="4" height="4" fill="#262b33" fill-opacity="0.5" />
+        <rect x="490" y="98" width="4" height="4" fill="#262b33" fill-opacity="0.5" />
+        <rect x="502" y="106" width="8" height="8" fill="#e8e6df" />
+        <!-- muzzle flash: 6x6 accent square at the firing tower's muzzle -->
+        <rect x="388" y="104" width="6" height="6" fill="#e5b94f" />
+      </svg>
+    </div>
+    <div class="hud">
+      <span class="stat" style="left: 24px">Health 100</span>
+      <span class="stat" style="left: 288px">Currency 0</span>
+      <span class="stat" style="left: 576px">Wave 1</span>
+      <div class="startwave">Start Wave</div>
+      <div class="pause"><i></i><i></i></div>
+    </div>
+    <div class="dock">
+      <div class="card">
+        <div class="dim">
+          <svg class="icon" viewBox="0 0 40 40" width="40" height="40" shape-rendering="crispEdges">
+            <rect
+              x="2"
+              y="2"
+              width="36"
+              height="36"
+              fill="#6d8fb3"
+              stroke="#262b33"
+              stroke-width="2"
+            />
+          </svg>
+          <div>
+            <div class="name">Basic Tower</div>
+            <div class="cost">Cost 50</div>
+            <div class="desc">Steady single-target damage.</div>
+          </div>
+        </div>
+        <svg class="lock" viewBox="0 0 32 30" width="32" height="30" shape-rendering="crispEdges">
+          <path d="M10 14 V8 H22 V14" fill="none" stroke="#262b33" stroke-width="6" />
+          <path d="M10 14 V8 H22 V14" fill="none" stroke="#e8e6df" stroke-width="2" />
+          <rect
+            x="4"
+            y="12"
+            width="24"
+            height="16"
+            fill="#e8e6df"
+            stroke="#262b33"
+            stroke-width="2"
+          />
+          <rect x="13" y="17" width="6" height="6" fill="#262b33" />
+        </svg>
+      </div>
+      <div class="cancel">Cancel</div>
+    </div>
+  </body>
+</html>

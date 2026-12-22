@@ -2,6 +2,8 @@
 // Pure TypeScript on purpose: no Phaser import, so unit tests run in Node (T1, A9).
 import {
   CURRENCY_CHANGED,
+  ENEMY_DAMAGED,
+  ENEMY_DEFEATED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_SELECTED,
@@ -27,6 +29,7 @@ export interface GameState {
   activeEnemies: number;
   enemiesToSpawn: number;
   escapedEnemies: number;
+  defeatedEnemies: number; // G52
   placedTowers: PlacedTower[];
   selectedTowerType: string | null;
   selectedTowerId: number | null;
@@ -72,6 +75,7 @@ export class GameStateManager {
     activeEnemies: 0,
     enemiesToSpawn: 0,
     escapedEnemies: 0,
+    defeatedEnemies: 0,
     placedTowers: [],
     selectedTowerType: null,
     selectedTowerId: null,
@@ -153,6 +157,27 @@ export class GameStateManager {
     this.events.emit(WAVE_STATE_CHANGED, this.waveState());
   }
 
+  // G52, G13: a projectile's impact. Health lives on the entity (G11); the
+  // state holds only counts, so this touches no state field.
+  enemyDamaged(enemyId: number, health: number): void {
+    this.events.emit(ENEMY_DAMAGED, { enemyId, health });
+  }
+
+  // G52, G28: the mirror of enemyEscaped for a defeated enemy — active −1,
+  // defeated +1 — then the same completion check (G31). A defeated enemy is
+  // never counted as escaped.
+  enemyDefeated(enemyId: number): void {
+    this.currentState.activeEnemies -= 1;
+    this.currentState.defeatedEnemies += 1;
+    if (this.currentState.enemiesToSpawn === 0 && this.currentState.activeEnemies === 0) {
+      this.currentState.waveActive = false;
+      this.currentState.wave += 1;
+      this.events.emit(WAVE_CHANGED, { wave: this.currentState.wave });
+    }
+    this.events.emit(ENEMY_DEFEATED, { enemyId });
+    this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+  }
+
   // G39, G43: enter or leave placement mode. A re-select of the active type
   // toggles it off; null cancels. A null while nothing is selected is a
   // silent no-op. The scene keeps placement mode and placed-tower selection
@@ -222,6 +247,7 @@ export class GameStateManager {
       activeEnemies: s.activeEnemies,
       enemiesToSpawn: s.enemiesToSpawn,
       escapedEnemies: s.escapedEnemies,
+      defeatedEnemies: s.defeatedEnemies,
     };
   }
 }
