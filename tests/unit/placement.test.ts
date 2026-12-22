@@ -24,7 +24,7 @@ describe('tower config (G36)', () => {
       id: 'basic',
       name: 'Basic Tower',
       cost: 50,
-      damage: 20,
+      damage: 50,
       range: 150,
       attackSpeed: 1,
       projectileSpeed: 300,

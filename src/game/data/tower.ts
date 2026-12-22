@@ -20,7 +20,7 @@ export const BASIC_TOWER: TowerConfig = {
   id: 'basic',
   name: 'Basic Tower',
   cost: 50,
-  damage: 20,
+  damage: 50,
   range: 150,
   attackSpeed: 1,
   projectileSpeed: 300,
