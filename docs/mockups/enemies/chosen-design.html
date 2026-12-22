@@ -1,0 +1,485 @@
+<!doctype html>
+<!-- Mockup 1: "Shapes". Flat geometric silhouettes, distinct per type:
+     basic = circle, runner = forward arrow (points along its path),
+     brute = wide block with a solid armor plate on its front edge,
+     swarm = small round bodies in a tight group. All on the 16px grid,
+     palette fills, 2px ink outlines. Shows the new-enemy banner, the
+     blocked-hit marker on the brute, and the selected tower's pips. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mockup 1 - Shapes</title>
+    <style>
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2')
+          format('woff2');
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 960px;
+        height: 540px;
+        overflow: hidden;
+        background: #14161c;
+      }
+      body {
+        font-family: 'Press Start 2P', monospace;
+        image-rendering: pixelated;
+      }
+      .field {
+        position: absolute;
+        inset: 0;
+        background: #4f7a58;
+      }
+      .field svg {
+        position: absolute;
+        inset: 0;
+      }
+      .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 960px;
+        height: 48px;
+        background: #2b2f3a;
+        border-bottom: 2px solid #262b33;
+      }
+      .stat {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #e8e6df;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      .wave {
+        position: absolute;
+        left: 500px;
+        top: 5px;
+      }
+      .wave .num {
+        color: #e8e6df;
+        font-size: 16px;
+        line-height: 16px;
+      }
+      .wave .row {
+        margin-top: 6px;
+      }
+      .wave .bar {
+        display: inline-block;
+        width: 96px;
+        height: 8px;
+        background: #14161c;
+        border: 2px solid #262b33;
+        vertical-align: middle;
+      }
+      .wave .bar i {
+        display: block;
+        width: 50px;
+        height: 4px;
+        background: #e5b94f;
+      }
+      .wave .count {
+        display: inline-block;
+        color: #e8e6df;
+        font-size: 10px;
+        line-height: 10px;
+        vertical-align: middle;
+        margin-left: 8px;
+      }
+      .startwave {
+        position: absolute;
+        left: 696px;
+        top: 6px;
+        width: 184px;
+        height: 36px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        color: #e8e6df;
+        font-size: 16px;
+        line-height: 32px;
+        text-align: center;
+      }
+      .pause {
+        position: absolute;
+        left: 892px;
+        top: 2px;
+        width: 44px;
+        height: 44px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+      }
+      .pause i {
+        position: absolute;
+        top: 10px;
+        width: 6px;
+        height: 24px;
+        background: #e8e6df;
+      }
+      .pause i:first-child {
+        left: 14px;
+      }
+      .pause i:last-child {
+        left: 24px;
+      }
+      .banner {
+        position: absolute;
+        left: 16px;
+        top: 56px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        color: #e8e6df;
+        font-size: 10px;
+        line-height: 26px;
+        padding: 0 10px;
+      }
+      .chip {
+        position: absolute;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        color: #e8e6df;
+        font-size: 10px;
+        line-height: 14px;
+        padding: 3px 6px;
+      }
+      .dock {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      .panel {
+        width: 244px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+        padding: 10px 12px;
+      }
+      .panel .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .panel .name {
+        color: #e8e6df;
+        font-size: 13px;
+      }
+      .pips {
+        display: flex;
+        gap: 4px;
+      }
+      .pips i {
+        width: 8px;
+        height: 8px;
+        background: #2b2f3a;
+        border: 2px solid #262b33;
+      }
+      .pips i.on {
+        background: #e5b94f;
+      }
+      .panel .cols {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+      .panel .col {
+        width: 84px;
+      }
+      .panel .col .t {
+        color: #e8e6df;
+        font-size: 10px;
+        border-bottom: 2px solid #262b33;
+        padding-bottom: 6px;
+        text-align: center;
+      }
+      .panel .col .v {
+        color: #e8e6df;
+        font-size: 10px;
+        line-height: 20px;
+        text-align: center;
+      }
+      .panel .col.now .t {
+        border-bottom-color: #e5b94f;
+      }
+      .panel .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .panel .cost {
+        color: #e8e6df;
+        font-size: 10px;
+      }
+      .btn {
+        background: #e5b94f;
+        border: 2px solid #262b33;
+        color: #262b33;
+        font-family: 'Press Start 2P', monospace;
+        font-size: 10px;
+        line-height: 28px;
+        padding: 0 12px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="field">
+      <svg viewBox="0 0 960 540" width="960" height="540" shape-rendering="crispEdges">
+        <!-- path band: four turns, entrance left edge, exit right edge -->
+        <polygon
+          points="0,116 844,116 844,284 164,284 164,356 960,356 960,404 116,404 116,236 796,236 796,164 0,164"
+          fill="#c9a86a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- terrain clusters (one darker ground tone) -->
+        <g fill="#3f6649">
+          <rect x="32" y="88" width="32" height="16" />
+          <rect x="192" y="80" width="16" height="16" />
+          <rect x="480" y="64" width="32" height="16" />
+          <rect x="904" y="72" width="16" height="16" />
+          <rect x="352" y="192" width="16" height="16" />
+          <rect x="608" y="200" width="32" height="16" />
+          <rect x="920" y="240" width="16" height="16" />
+          <rect x="64" y="304" width="32" height="16" />
+          <rect x="304" y="312" width="16" height="16" />
+          <rect x="704" y="304" width="32" height="16" />
+          <rect x="192" y="448" width="32" height="16" />
+          <rect x="448" y="456" width="16" height="16" />
+          <rect x="720" y="448" width="32" height="16" />
+        </g>
+        <!-- entrance notch (left edge) -->
+        <rect x="0" y="116" width="10" height="48" fill="#262b33" />
+        <!-- exit base (right edge) -->
+        <rect
+          x="904"
+          y="364"
+          width="32"
+          height="32"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- basic enemy: circle -->
+        <rect
+          x="184"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="186" y="110" width="28" height="4" fill="#e5b94f" />
+        <circle cx="200" cy="140" r="16" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <!-- runner: forward arrow (moving right along the top band) -->
+        <rect
+          x="544"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="546" y="110" width="28" height="4" fill="#e5b94f" />
+        <polygon
+          points="544,124 576,140 544,156"
+          fill="#c9553e"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- swarm: three small round bodies in a tight group -->
+        <rect
+          x="672"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="674" y="110" width="28" height="4" fill="#e5b94f" />
+        <circle cx="688" cy="140" r="10" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="708"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="710" y="110" width="28" height="4" fill="#e5b94f" />
+        <circle cx="724" cy="140" r="10" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <rect
+          x="744"
+          y="108"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="746" y="110" width="28" height="4" fill="#e5b94f" />
+        <circle cx="760" cy="140" r="10" fill="#c9553e" stroke="#262b33" stroke-width="2" />
+        <!-- brute: wide block, armor plate on its front edge (moving left along the second band) -->
+        <rect
+          x="384"
+          y="228"
+          width="32"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect x="386" y="230" width="28" height="4" fill="#e5b94f" />
+        <rect
+          x="380"
+          y="248"
+          width="40"
+          height="24"
+          fill="#c9553e"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="384"
+          y="252"
+          width="8"
+          height="16"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- selected tower: range circle, tower, highlight, level pips (2 of 3 reached) -->
+        <circle cx="424" cy="200" r="150" fill="none" stroke="#e5b94f" stroke-width="2" />
+        <rect
+          x="400"
+          y="176"
+          width="48"
+          height="48"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="396"
+          y="172"
+          width="56"
+          height="56"
+          fill="none"
+          stroke="#e5b94f"
+          stroke-width="2"
+        />
+        <rect
+          x="408"
+          y="232"
+          width="8"
+          height="8"
+          fill="#e5b94f"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="420"
+          y="232"
+          width="8"
+          height="8"
+          fill="#e5b94f"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="432"
+          y="232"
+          width="8"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <!-- second placed tower, level 1 -->
+        <rect
+          x="736"
+          y="428"
+          width="48"
+          height="48"
+          fill="#6d8fb3"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="744"
+          y="484"
+          width="8"
+          height="8"
+          fill="#e5b94f"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="756"
+          y="484"
+          width="8"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+        <rect
+          x="768"
+          y="484"
+          width="8"
+          height="8"
+          fill="#2b2f3a"
+          stroke="#262b33"
+          stroke-width="2"
+        />
+      </svg>
+    </div>
+    <div class="hud">
+      <span class="stat" style="left: 24px">Lives 90</span>
+      <span class="stat" style="left: 288px">Currency 120</span>
+      <div class="wave">
+        <div class="num">Wave 3/8</div>
+        <div class="row">
+          <span class="bar"><i></i></span><span class="count">5 left</span>
+        </div>
+      </div>
+      <div class="startwave">Next Wave</div>
+      <div class="pause"><i></i><i></i></div>
+    </div>
+    <div class="banner">New enemy: Brute</div>
+    <div class="chip" style="left: 452px; top: 244px">Blocked</div>
+    <div class="dock">
+      <div class="panel">
+        <div class="head">
+          <span class="name">Basic Tower</span>
+          <span class="pips"><i class="on"></i><i class="on"></i><i></i></span>
+        </div>
+        <div class="cols">
+          <div class="col now">
+            <div class="t">Now</div>
+            <div class="v">DMG 75<br />RNG 175<br />SPD 1.2</div>
+          </div>
+          <div class="col">
+            <div class="t">Next</div>
+            <div class="v">DMG 110<br />RNG 200<br />SPD 1.5</div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="cost">Cost 90</span>
+          <span class="btn">Upgrade</span>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
