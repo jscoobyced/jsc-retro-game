@@ -68,7 +68,7 @@ Review what you were asked to. If you weren't told, review the current branch ag
 
 For a commit, use `git show <commit>`. For a range, `git diff <from>..<to>` and `git log <from>..<to>`.
 
-Run each command on its own, and use what it printed in the next one. The allowlist matches a single plain command only: no `cd` prefix, no `git -C`, no `&&` or `;`, no pipes — a compound command is rejected before it runs, so run the plain form, and read the file the tool saved when the output is long.
+Run each command on its own, and use what it printed in the next one. The allowlist is a closed set of plain command prefixes: `git diff`, `git log`, `git show`, `git branch`, `git ls-files`, `git merge-base`, `git status`, `grep`, `cat`, `ls`, `head`, `tail`, `node -e`, `pnpm check:fast` and `pnpm test` — nothing else. The check matches a command's prefix, so a pipe or redirect after an allowed prefix is not checked; never use shell operators or redirects (`&&`, `;`, `|`, `<`, `>`), no `cd` prefix, no `git -C`. If a command is refused, run the plain allowed form that does the same job — `grep -c ''` for line counts, `grep -r` for finding text, `ls` or `git ls-files` for finding files — or drop the check when it is optional. When an output is long, read the file the tool saved.
 
 Keep each output small enough to be shown whole. When an output is too long and the tool saves it to a file, the rest is unread until you open that file, in parts. A large file or the whole diff at once ends up that way, so read those one per call. Several short files in one call are fine.
 

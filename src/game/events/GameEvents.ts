@@ -1,6 +1,6 @@
 // Event names and payload types, defined once (A5, G13).
 
-export type GameStatus = 'MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
+export type GameStatus = 'MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'VICTORY';
 
 export const HEALTH_CHANGED = 'health-changed' as const;
 export const CURRENCY_CHANGED = 'currency-changed' as const;
@@ -12,6 +12,9 @@ export const TOWER_PLACED = 'tower-placed' as const;
 export const TOWER_SELECTED = 'tower-selected' as const;
 export const ENEMY_DAMAGED = 'enemy-damaged' as const;
 export const ENEMY_DEFEATED = 'enemy-defeated' as const;
+export const ENEMY_ESCAPED = 'enemy-escaped' as const;
+export const WAVE_STARTED = 'wave-started' as const;
+export const WAVE_COMPLETED = 'wave-completed' as const;
 
 export interface HealthChangedPayload {
   health: number;
@@ -50,6 +53,21 @@ export interface EnemyDefeatedPayload {
   enemyId: number;
 }
 
+// G61: the id of the enemy that escaped (lives were taken, G63).
+export interface EnemyEscapedPayload {
+  enemyId: number;
+}
+
+// G13, G33, G58: the wave number that starts, and the wave number that just
+// completed.
+export interface WaveStartedPayload {
+  wave: number;
+}
+
+export interface WaveCompletedPayload {
+  wave: number;
+}
+
 // A placed tower's data in the state (G43). As with the enemies (G29), the
 // live Tower object lives in the scene; the state holds this data.
 export interface PlacedTower {
@@ -84,6 +102,9 @@ export type GameEventMap = {
   [TOWER_SELECTED]: TowerSelectedPayload;
   [ENEMY_DAMAGED]: EnemyDamagedPayload;
   [ENEMY_DEFEATED]: EnemyDefeatedPayload;
+  [ENEMY_ESCAPED]: EnemyEscapedPayload;
+  [WAVE_STARTED]: WaveStartedPayload;
+  [WAVE_COMPLETED]: WaveCompletedPayload;
 };
 
 export type GameListener<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void;

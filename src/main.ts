@@ -3,11 +3,14 @@ import './styles/main.css';
 import { gameConfig } from './game/config/game.config.js';
 import {
   CURRENCY_CHANGED,
+  HEALTH_CHANGED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_TYPE_SELECTED,
+  WAVE_CHANGED,
   WAVE_STATE_CHANGED,
   type StatusChangedPayload,
+  type WaveChangedPayload,
   type WaveStateChangedPayload,
 } from './game/events/GameEvents.js';
 import { GameStateManager } from './game/managers/GameStateManager.js';
@@ -72,6 +75,22 @@ const syncCurrency = (): void => {
 };
 syncCurrency();
 manager.on(CURRENCY_CHANGED, syncCurrency);
+
+// The lives seam (T3): the player's lives (G61), projected on load and on
+// every escape.
+const syncLives = (): void => {
+  app.dataset.lives = String(manager.state.playerHealth);
+};
+syncLives();
+manager.on(HEALTH_CHANGED, syncLives);
+
+// The wave-number seam (T3): the current wave (G58), projected on load and on
+// every wave advance.
+const syncWave = (payload: WaveChangedPayload): void => {
+  app.dataset.wave = String(payload.wave);
+};
+app.dataset.wave = String(manager.state.wave);
+manager.on(WAVE_CHANGED, syncWave);
 
 // Rotate prompt (G21): a page-level DOM overlay over whatever scene is active.
 // It lives here, not in a scene, because index.html owns only the canvas

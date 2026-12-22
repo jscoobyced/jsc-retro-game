@@ -1,23 +1,27 @@
 import Phaser from 'phaser';
-import { BASIC_ENEMY } from '../data/enemy.js';
+import { ENEMY_TYPES } from '../data/enemy.js';
 import { BLOCKED_AREAS, PATH_POINTS } from '../data/path.js';
 import { TOWER_TYPES } from '../data/tower.js';
+import { WAVES } from '../data/waves.js';
 import {
+  STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_SELECTED,
   TOWER_TYPE_SELECTED,
+  WAVE_COMPLETED,
   type TowerPlacedPayload,
   type TowerSelectedPayload,
   type TowerTypeSelectedPayload,
+  type WaveCompletedPayload,
 } from '../events/GameEvents.js';
 import { Enemy } from '../entities/Enemy.js';
 import { Projectile } from '../entities/Projectile.js';
 import { Tower, TOWER_SIZE } from '../entities/Tower.js';
-import { GameStateManager } from '../managers/GameStateManager.js';
+import { GameStateManager, isTerminal } from '../managers/GameStateManager.js';
 import { CombatSystem } from '../systems/CombatSystem.js';
 import { PlacementSystem } from '../systems/PlacementSystem.js';
 import { TargetingSystem, type TowerView } from '../systems/TargetingSystem.js';
-import { WaveSpawner } from '../systems/WaveSpawner.js';
+import { WaveManager } from '../systems/WaveManager.js';
 import { hexColor } from '../utils/color.js';
 import {
   ACCENT,
@@ -27,8 +31,10 @@ import {
   GROUND,
   GROUND_SHADOW,
   INK,
+  PAGE_BG,
   PATH,
   TOWER,
+  UI_BG,
   UI_TEXT,
 } from '../utils/constants.js';
 import { bandOutline } from '../utils/path.js';
@@ -41,6 +47,18 @@ const BAND_HALF_WIDTH = 24;
 // V4: the 16px pixel grid the ghost snaps to (G39).
 const GRID = 16;
 const snap = (v: number): number => Math.round(v / GRID) * GRID;
+
+// V5. Quoted: Phaser joins the font string unquoted (TextStyle._font) and
+// canvas font shorthand rejects unquoted multi-word families.
+const FONT = '"Press Start 2P"';
+
+// G7: the exit square — 32×32 at the path's end, the mockup's position.
+const EXIT = { x: 920, y: 380 };
+
+// The feedback markers (G68) draw above the battlefield and the HUD (depth
+// 10); the end screen (G65) is above everything else.
+const MARKER_DEPTH = 20;
+const END_SCREEN_DEPTH = 30;
 
 // G53, mockup 2: the defeat burst — five 4×4 squares in enemy and ui-text
 // tones, offsets from the death position.
@@ -73,7 +91,7 @@ const TERRAIN_CLUSTERS: Array<{ x: number; y: number; w: number }> = [
 // G4, G6–G10: the battlefield. Map rendering only (A2): movement lives in the
 // spawner and the enemies, which this scene drives from update().
 export default class GameScene extends Phaser.Scene {
-  private spawner: WaveSpawner | null = null;
+  private spawner: WaveManager | null = null;
   // Assigned in create() — before any input event or listener can fire.
   private placement!: PlacementSystem;
   private panel!: TowerSelectionPanel;
@@ -87,6 +105,9 @@ export default class GameScene extends Phaser.Scene {
   private projectiles: Projectile[] = [];
   // Reused for every pointer→world conversion (no per-event allocation).
   private readonly worldPoint = new Phaser.Math.Vector2();
+  // G65: the end-screen overlay while the game is terminal — null otherwise;
+  // the pointer handlers return while it is up.
+  private endScreen: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super('GameScene');
@@ -95,10 +116,21 @@ export default class GameScene extends Phaser.Scene {
   create(): void {
     this.buildBattlefield();
     const manager = this.registry.get('gameState') as GameStateManager;
-    // G29: the spawner builds each enemy at the entrance; the enemy hands
-    // itself back when it reaches the exit (G28).
-    this.spawner = new WaveSpawner(manager, () => {
-      const enemy = new Enemy(this, this.nextEnemyId++, PATH_POINTS, BASIC_ENEMY, () => {
+    // G29, G54: the wave manager builds each enemy at the entrance from the
+    // current group's definition — the named type with the group's multipliers
+    // on the base config; the enemy hands itself back when it reaches the
+    // exit (G28).
+    this.spawner = new WaveManager(manager, (group) => {
+      const base = ENEMY_TYPES.find((type) => type.id === group.type);
+      if (!base) throw new Error(`Unknown enemy type in the wave definition: ${group.type}`);
+      const config = {
+        ...base,
+        health: base.health * (group.healthMultiplier ?? 1),
+        speed: base.speed * (group.speedMultiplier ?? 1),
+      };
+      const enemy = new Enemy(this, this.nextEnemyId++, PATH_POINTS, config, () => {
+        // G68: the escape marker at the exit, above the square.
+        this.chip(EXIT.x, EXIT.y - 32, `-${enemy.getEscapeDamage()}`, ENEMY);
         this.spawner?.enemyExited(enemy);
       });
       return enemy;
@@ -122,6 +154,9 @@ export default class GameScene extends Phaser.Scene {
     manager.on(TOWER_PLACED, this.onTowerPlaced);
     manager.on(TOWER_SELECTED, this.onTowerSelected);
     manager.on(TOWER_TYPE_SELECTED, this.onTypeSelected);
+    // G65, G68: the end screen on the terminal statuses, the cleared banner.
+    manager.on(STATUS_CHANGED, this.onStatusChanged);
+    manager.on(WAVE_COMPLETED, this.onWaveCompleted);
   }
 
   // G49–G52: one tick, in the guard order (C9): spawner, combat, enemies,
@@ -131,7 +166,9 @@ export default class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const spawner = this.spawner;
     const manager = this.registry.get('gameState') as GameStateManager;
-    if (!spawner || manager.state.paused) return; // G15: no gameplay time while paused
+    if (!spawner || manager.state.paused || isTerminal(manager.state.status)) {
+      return; // G15, G63, G64: no gameplay time while paused or the game is over
+    }
     spawner.tick(delta);
     for (const fire of this.combat.tick(delta, this.towerViews(), spawner.activeEnemies)) {
       // G53: the 6×6 accent muzzle flash at the tower's edge facing the target.
@@ -160,6 +197,8 @@ export default class GameScene extends Phaser.Scene {
       const position = enemy.getPosition();
       spawner.enemyDefeated(enemy);
       this.defeatBurst(position.x, position.y);
+      // G68: the bounty marker at the death position.
+      this.chip(position.x, position.y, `+${enemy.getReward()}`, ACCENT);
       enemy.destroy();
     }
   }
@@ -171,6 +210,12 @@ export default class GameScene extends Phaser.Scene {
     manager.off(TOWER_PLACED, this.onTowerPlaced);
     manager.off(TOWER_SELECTED, this.onTowerSelected);
     manager.off(TOWER_TYPE_SELECTED, this.onTypeSelected);
+    manager.off(STATUS_CHANGED, this.onStatusChanged);
+    manager.off(WAVE_COMPLETED, this.onWaveCompleted);
+    if (this.endScreen) {
+      this.endScreen.destroy();
+      this.endScreen = null;
+    }
     this.input.off('pointermove', this.onPointerMove);
     this.input.off('pointerdown', this.onPointerDown);
     this.input.keyboard?.off('keydown-ESC', this.onEscape);
@@ -192,6 +237,7 @@ export default class GameScene extends Phaser.Scene {
   // grid, showing the validation under it. Battlefield input applies only
   // while PLAYING — while paused the ghost stays put.
   private readonly onPointerMove = (pointer: Phaser.Input.Pointer): void => {
+    if (this.endScreen) return; // G65: the overlay blocks battlefield input
     const manager = this.registry.get('gameState') as GameStateManager;
     const s = manager.state;
     if (!s.placementActive || s.status !== 'PLAYING') return;
@@ -207,6 +253,7 @@ export default class GameScene extends Phaser.Scene {
   // one does nothing (the ghost there is the invalid feedback); when not
   // placing, a point on a tower selects it and any other point dismisses.
   private readonly onPointerDown = (pointer: Phaser.Input.Pointer): void => {
+    if (this.endScreen) return; // G65: the overlay blocks battlefield input
     const manager = this.registry.get('gameState') as GameStateManager;
     const s = manager.state;
     if (s.status !== 'PLAYING') return; // G39, G14: paused ignores battlefield taps
@@ -247,6 +294,8 @@ export default class GameScene extends Phaser.Scene {
         payload.tower.id,
         new Tower(this, payload.tower.id, config, payload.tower.x, payload.tower.y),
       );
+      // G68: the cost marker at the placed tower.
+      this.chip(payload.tower.x, payload.tower.y, `-${config.cost}`, UI_TEXT);
     }
   };
 
@@ -290,6 +339,115 @@ export default class GameScene extends Phaser.Scene {
     });
   };
 
+  // G68, mockup: the feedback chip — ui-bg plate, 2px ink border, 12px
+  // sign-led text (padding 4×6), brief and self-removing, never interactive.
+  private readonly chip = (x: number, y: number, text: string, color: string): void => {
+    const label = this.add
+      .text(x, y, text, { fontFamily: FONT, fontSize: '12px', color })
+      .setOrigin(0.5)
+      .setDepth(MARKER_DEPTH + 1);
+    const plate = this.add
+      .rectangle(x, y, label.width + 16, 28, hexColor(UI_BG))
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(MARKER_DEPTH);
+    this.time.delayedCall(1000, () => {
+      label.destroy();
+      plate.destroy();
+    });
+  };
+
+  // G68, mockup: the wave-cleared banner under the HUD — 240×36 ui-bg with a
+  // 2px ink border, 12px, brief and self-removing.
+  private readonly onWaveCompleted = (payload: WaveCompletedPayload): void => {
+    const box = this.add
+      .rectangle(536, 76, 240, 36, hexColor(UI_BG))
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(MARKER_DEPTH);
+    const label = this.add
+      .text(536, 76, `Wave ${payload.wave} cleared`, {
+        fontFamily: FONT,
+        fontSize: '12px',
+        color: UI_TEXT,
+      })
+      .setOrigin(0.5)
+      .setDepth(MARKER_DEPTH + 1);
+    this.time.delayedCall(2000, () => {
+      box.destroy();
+      label.destroy();
+    });
+  };
+
+  // G65: the terminal statuses raise the end-screen overlay, once.
+  private readonly onStatusChanged = (): void => {
+    const status = (this.registry.get('gameState') as GameStateManager).state.status;
+    if (!isTerminal(status) || this.endScreen) return;
+    this.showEndScreen();
+  };
+
+  // G65, mockup: the end screen — the dimmed canvas, the centered summary
+  // panel (title, three rows, Menu button) and the input block. The Menu
+  // button resets the manager and returns to the main menu (G66).
+  private readonly showEndScreen = (): void => {
+    const manager = this.registry.get('gameState') as GameStateManager;
+    const s = manager.state;
+    const victory = s.status === 'VICTORY';
+    const cx = DESIGN_WIDTH / 2;
+    const cy = DESIGN_HEIGHT / 2;
+    const c = this.add.container(0, 0).setDepth(END_SCREEN_DEPTH);
+    // The dim: page-bg at 0.78 over the whole canvas (the mockup).
+    c.add(this.add.rectangle(cx, cy, DESIGN_WIDTH, DESIGN_HEIGHT, hexColor(PAGE_BG), 0.78));
+    // The panel: 280×222 centered, ui-bg, 2px ink border; 24/20/20 padding.
+    const top = cy - 111;
+    c.add(this.add.rectangle(cx, cy, 280, 222, hexColor(UI_BG)).setStrokeStyle(2, hexColor(INK)));
+    c.add(
+      this.add
+        .text(cx, top + 32, victory ? 'Victory' : 'Game Over', {
+          fontFamily: FONT,
+          fontSize: '16px',
+          color: victory ? ACCENT : ENEMY,
+        })
+        .setOrigin(0.5),
+    );
+    // The rows: 10px, 8px vertical padding, a 2px ink border-top between.
+    const rows: Array<[string, string]> = [
+      ['Wave', `${s.wave}/${WAVES.length}`],
+      ['Defeated', `${s.defeatedEnemies}`],
+      ['Escaped', `${s.escapedEnemies}`],
+    ];
+    rows.forEach(([label, value], i) => {
+      const y = top + 73 + i * 28;
+      c.add(
+        this.add
+          .text(cx - 120, y, label, { fontFamily: FONT, fontSize: '10px', color: UI_TEXT })
+          .setOrigin(0, 0.5),
+      );
+      c.add(
+        this.add
+          .text(cx + 120, y, value, { fontFamily: FONT, fontSize: '10px', color: UI_TEXT })
+          .setOrigin(1, 0.5),
+      );
+      if (i > 0) {
+        c.add(this.add.rectangle(cx, y - 15, 240, 2, hexColor(INK)));
+      }
+    });
+    // The Menu button: 120×40 accent, 2px ink border, ink label (V2).
+    const menu = this.add
+      .rectangle(cx, top + 182, 120, 40, hexColor(ACCENT))
+      .setStrokeStyle(2, hexColor(INK));
+    c.add(menu);
+    c.add(
+      this.add
+        .text(cx, top + 182, 'Menu', { fontFamily: FONT, fontSize: '12px', color: INK })
+        .setOrigin(0.5),
+    );
+    menu.setInteractive({ useHandCursor: true });
+    menu.on('pointerdown', () => {
+      manager.reset(); // G66: the initial state, then the main menu
+      this.scene.start('MainMenuScene');
+    });
+    this.endScreen = c;
+  };
+
   private buildBattlefield(): void {
     // G6: the ground covers the whole design resolution.
     this.add.rectangle(
@@ -324,6 +482,6 @@ export default class GameScene extends Phaser.Scene {
 
     // G7: the exit — a 32×32 tower square at the end of the path, on the
     // centerline 40px inside from the right edge (the mockup).
-    this.add.rectangle(920, 380, 32, 32, hexColor(TOWER)).setStrokeStyle(2, hexColor(INK));
+    this.add.rectangle(EXIT.x, EXIT.y, 32, 32, hexColor(TOWER)).setStrokeStyle(2, hexColor(INK));
   }
 }
