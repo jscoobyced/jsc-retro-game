@@ -10,6 +10,7 @@ import {
   TOWER_PLACED,
   TOWER_SELECTED,
   TOWER_TYPE_SELECTED,
+  TOWER_UPGRADED,
   WAVE_CHANGED,
   WAVE_COMPLETED,
   WAVE_STARTED,
@@ -21,7 +22,7 @@ import {
   type WaveStateChangedPayload,
 } from '../events/GameEvents.js';
 import { STARTING_CURRENCY, STARTING_LIVES } from '../data/balance.js';
-import { TOWER_TYPES } from '../data/tower.js';
+import { TOWER_TYPES, type TowerConfig } from '../data/tower.js';
 import { WAVES } from '../data/waves.js';
 
 export interface GameState {
@@ -108,6 +109,10 @@ export class GameStateManager {
 
   off<K extends keyof GameEventMap>(event: K, listener: GameListener<K>): void {
     this.events.off(event, listener);
+  }
+
+  emit<K extends keyof GameEventMap>(event: K, payload: GameEventMap[K]): void {
+    this.events.emit(event, payload);
   }
 
   // Legal only from MENU (G14).
@@ -259,6 +264,25 @@ export class GameStateManager {
     return tower;
   }
 
+  // G70–G73: the same transaction as placeTower (G44, G62) — the affordability
+  // check, the deduction and the level advance are one atomic operation, so a
+  // level never advances without its deduction and vice versa. Legal only
+  // from PLAYING; an unknown tower, the max level (G70) or an unaffordable
+  // cost (G73) is a silent no-op — nothing deducted, nothing emitted.
+  // CURRENCY_CHANGED goes out before TOWER_UPGRADED, as with a purchase.
+  upgradeTower(towerId: number): void {
+    const s = this.currentState;
+    if (s.status !== 'PLAYING') return;
+    const tower = s.placedTowers.find((t) => t.id === towerId);
+    if (!tower) return;
+    const next = this.configOf(tower.type)?.upgradePath[tower.level - 1];
+    if (!next) return; // G70: max level
+    if (!this.spend(next.cost)) return; // G73: unaffordable
+    const upgraded = { ...tower, level: tower.level + 1 };
+    s.placedTowers = s.placedTowers.map((t) => (t.id === towerId ? upgraded : t));
+    this.events.emit(TOWER_UPGRADED, { id: towerId, level: upgraded.level });
+  }
+
   // G42, G43: select a placed tower, or null to dismiss. A duplicate
   // selection emits nothing.
   selectTower(id: number | null): void {
@@ -314,7 +338,11 @@ export class GameStateManager {
   // outside the configuration exists this phase, so a missing one costs 0 —
   // its failure, if any, is the placement rules' job, not the funds guard's.
   private costOf(type: string): number {
-    return TOWER_TYPES.find((c) => c.id === type)?.cost ?? 0;
+    return this.configOf(type)?.cost ?? 0;
+  }
+
+  private configOf(type: string): TowerConfig | undefined {
+    return TOWER_TYPES.find((c) => c.id === type);
   }
 
   private waveState(): WaveStateChangedPayload {

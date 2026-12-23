@@ -3,6 +3,7 @@
 // import (T1) — so unit tests drive it with explicit deltas in Node (T5). It
 // owns no rendering: the scene turns each Fire into a Projectile (G51) and
 // the defeated list into the deferred removal step (G52).
+import { damageDealt } from '../data/enemy.js';
 import type { Enemy } from '../entities/Enemy.js';
 import type { GameStateManager } from '../managers/GameStateManager.js';
 import type { TowerView } from './TargetingSystem.js';
@@ -67,14 +68,20 @@ export class CombatSystem {
     return fires;
   }
 
-  // G52: the impact — damage applied exactly once, clamped at zero. The
-  // isAlive() guard makes a second impact on a defeated (or escaped, or
-  // destroyed) enemy a no-op, so defeat is processed once even under
-  // concurrent impacts (G52). The defeat's event and count happen at the
-  // deferred step (the scene drains drainDefeated), not here.
-  resolveImpact(fire: Fire, target: Enemy): void {
-    if (!target.isAlive()) return; // G51: no damage to an invalid target
-    const health = Math.max(target.getHealth() - fire.damage, 0);
+  // G52, G77: the impact — the raw damage is reduced by the target's armor
+  // and floored at zero (damageDealt), applied exactly once, clamped at zero.
+  // A blocked hit (dealt 0) changes no health, emits no ENEMY_DAMAGED, and
+  // cannot defeat — it returns true so the scene shows the blocked-hit
+  // marker; every other outcome returns false. The isAlive() guard makes a
+  // second impact on a defeated (or escaped, or destroyed) enemy a no-op, so
+  // defeat is processed once even under concurrent impacts (G52). The defeat's
+  // event and count happen at the deferred step (the scene drains
+  // drainDefeated), not here.
+  resolveImpact(fire: Fire, target: Enemy): boolean {
+    if (!target.isAlive()) return false; // G51: no damage to an invalid target
+    const dealt = damageDealt(fire.damage, target.getArmor());
+    if (dealt === 0) return true; // G77: a blocked hit
+    const health = Math.max(target.getHealth() - dealt, 0);
     target.setHealth(health);
     target.hitFlash();
     this.manager.enemyDamaged(target.getId(), health);
@@ -82,6 +89,7 @@ export class CombatSystem {
       target.setDefeated();
       this.defeated.push(target);
     }
+    return false;
   }
 
   // G52: the deferred step's list — returned and cleared, in impact order.

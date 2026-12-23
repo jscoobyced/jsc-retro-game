@@ -12,7 +12,7 @@ pnpm dev          # run on this computer (http://localhost:5173)
 pnpm check        # everything, before calling work finished
 pnpm check:fast   # same today: the e2e tests are manual-only (pnpm test:e2e)
 pnpm test         # the unit tests only
-pnpm test:e2e     # the Playwright e2e (smoke + battlefield), manual — bridge in docs/STATUS.md
+pnpm test:e2e     # the Playwright e2e (smoke, battlefield, placement, combat, waves, upgrades), manual — bridge in docs/STATUS.md
 pnpm format       # fix the formatting
 ```
 
@@ -28,9 +28,11 @@ pnpm format       # fix the formatting
 
 Each change has a folder `docs/changes/<branch name>/` with its `intent.md`, `plan.md` and later its `review.md` and `ui-check.md`. Read only the folder for the current branch. The intent wins over the spec, and the spec wins over the plan.
 
-Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
+Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). The same goes for claims about tests, in the spec and the plan: open the test and find the assertion (and the viewport or state it names) before writing that something is tested. A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
 
 The owner of the branch makes the commits. Don't commit unless asked, and don't put commits in a plan.
+
+A "matches the mockup" claim, from the ui-check or its manual substitute, is made part by part: compare alignment, spacing, overflow and direction of travel in the screenshot, not just that the element is there.
 
 ## Working on this computer
 
@@ -47,7 +49,9 @@ The working tree holds the owner's uncommitted work. Git can't give it back.
 
 Run `pnpm check` from the project root before calling any work finished, and fix failures until it passes. Fix the code, not the rules: no disable comments, ignores, exclusions or loosened settings. If a rule doesn't suit this project, ask first.
 
-It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). The end-to-end tests (smoke, battlefield) are manual-only — `pnpm test:e2e`, browser bridged per the Harness note in `docs/STATUS.md` — and never run in `pnpm check` or CI, so a green CI run doesn't replace running `pnpm check` yourself.
+It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). The end-to-end tests (smoke, battlefield, placement, combat, waves, upgrades) are manual-only — `pnpm test:e2e`, browser bridged per the Harness note in `docs/STATUS.md` — and never run in `pnpm check` or CI, so a green CI run doesn't replace running `pnpm check` yourself.
+
+**Browser version drift:** the e2e browser's build numbers live in the docs, not in the scripts or the config — the Harness note in `docs/STATUS.md` documents the installed Playwright's version and the browser build it expects, and the build `/ms-playwright` actually holds. Before the first e2e run in a session, compare `ls /ms-playwright` with the note: if the build in `/ms-playwright` no longer matches the documented one, update the note (and every other doc that carries the build numbers) to the new build, re-derive the bridge command, and only then run the e2e per the note. Never hardcode a build into a script to work around a mismatch.
 
 The reviewer can't run the e2e or the production build (its shell allowlist: read commands, `pnpm check:fast`, `pnpm test`, `node -e` — `.opencode/agents/reviewer.md`), so those claims reach the review Unconfirmed. At Deploy, before the merge: run `pnpm build` and `pnpm test:e2e` (browser bridged per the Harness note in `docs/STATUS.md`) and record the result in the change's `review.md`.
 

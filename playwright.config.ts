@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-// The smoke test is manual-only (pnpm test:e2e): it is not part of pnpm check or CI
-// until it runs reliably in this environment (intent §9, §12).
+// The e2e tests are manual-only (pnpm test:e2e): not part of pnpm check or CI;
+// the browser is bridged per the Harness note in docs/STATUS.md.
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,

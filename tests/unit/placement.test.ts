@@ -30,6 +30,10 @@ describe('tower config (G36)', () => {
       projectileSpeed: 300,
       targetingMode: 'First',
       description: 'Steady single-target damage.',
+      upgradePath: [
+        { cost: 60, damage: 75, range: 175, attackSpeed: 1.2, projectileSpeed: 300 },
+        { cost: 90, damage: 110, range: 200, attackSpeed: 1.5, projectileSpeed: 300 },
+      ],
     });
   });
 

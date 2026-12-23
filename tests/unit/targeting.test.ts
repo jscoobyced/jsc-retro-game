@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Enemy } from '../../src/game/entities/Enemy.js';
-import type { TowerConfig } from '../../src/game/data/tower.js';
+import { BASIC_TOWER, type TowerConfig } from '../../src/game/data/tower.js';
 import {
   TargetingSystem,
   type TargetingMode,
@@ -38,6 +38,7 @@ const tower = (mode: TargetingMode, x = 0, y = 0, range = 150): TowerView => {
     projectileSpeed: 300,
     targetingMode: mode,
     description: 'test',
+    upgradePath: BASIC_TOWER.upgradePath,
   };
   return { id: 1, x, y, config };
 };

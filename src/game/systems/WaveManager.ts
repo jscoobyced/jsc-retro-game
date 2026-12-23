@@ -6,7 +6,9 @@
 // delay, group interval) and the manager's state (G11). The timing comes
 // from the definition in data/waves.ts — re-balance there, never here.
 import type { Enemy } from '../entities/Enemy.js';
+import { BASIC_ENEMY } from '../data/enemy.js';
 import { WAVES, type WaveGroup } from '../data/waves.js';
+import { ENEMY_TYPE_FIRST_SPAWNED } from '../events/GameEvents.js';
 import { isTerminal, type GameStateManager } from '../managers/GameStateManager.js';
 
 export class WaveManager {
@@ -19,6 +21,9 @@ export class WaveManager {
   private spawnedInGroup = 0;
   private groupDelayMs = 0;
   private intervalMs = 0;
+  // G81: the types announced in this run. Fresh per run — the scene builds a
+  // new WaveManager in each create(), so the set never survives a reset.
+  private readonly announced = new Set<string>();
 
   constructor(
     private readonly manager: GameStateManager,
@@ -87,6 +92,12 @@ export class WaveManager {
     this.spawnedInGroup += 1;
     this.intervalMs = 0;
     this.manager.enemySpawned();
+    // G81: the first spawn of a type in this run announces it exactly once —
+    // never the basic, the type the player starts with.
+    if (group.type !== BASIC_ENEMY.id && !this.announced.has(group.type)) {
+      this.announced.add(group.type);
+      this.manager.emit(ENEMY_TYPE_FIRST_SPAWNED, { type: group.type });
+    }
     if (this.spawnedInGroup >= group.count) {
       this.groupIndex += 1;
       this.spawnedInGroup = 0;

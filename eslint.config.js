@@ -14,4 +14,14 @@ export default tseslint.config(
       complexity: ['error', 15],
     },
   },
+  {
+    // Node tooling scripts (mockup screenshots, check helpers)
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+      },
+    },
+  },
 );

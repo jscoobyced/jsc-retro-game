@@ -9,6 +9,7 @@ import {
   TOWER_PLACED,
   TOWER_SELECTED,
   TOWER_TYPE_SELECTED,
+  TOWER_UPGRADED,
   WAVE_CHANGED,
   WAVE_COMPLETED,
   WAVE_STARTED,
@@ -480,16 +481,16 @@ describe('end states (G63, G64)', () => {
       for (let n = 0; n < count; n += 1) manager.enemySpawned();
       for (let n = 1; n <= count; n += 1) manager.enemyDefeated(n, 10);
     }
-    manager.startWave(); // wave 5, the last definition (25 enemies)
-    for (let n = 0; n < 24; n += 1) manager.enemySpawned();
-    for (let n = 1; n <= 24; n += 1) manager.enemyDefeated(n, 10); // lives still 100
+    manager.startWave(); // wave 8, the last definition (36 enemies)
+    for (let n = 0; n < 35; n += 1) manager.enemySpawned();
+    for (let n = 1; n <= 35; n += 1) manager.enemyDefeated(n, 10); // lives still 100
     manager.enemySpawned(); // to-spawn 0, active 1
-    manager.enemyEscaped(25, 100); // resolves the wave and empties the lives
+    manager.enemyEscaped(36, 100); // resolves the wave and empties the lives
 
     expect(manager.state.status).toBe('GAME_OVER');
-    expect(manager.state.wave).toBe(5); // the wave is abandoned, not completed
+    expect(manager.state.wave).toBe(8); // the wave is abandoned, not completed
     expect(manager.state.waveActive).toBe(true); // frozen behind the end screen
-    expect(completedEvents.map((e) => e.wave)).toEqual([1, 2, 3, 4]);
+    expect(completedEvents.map((e) => e.wave)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(statusEvents.at(-1)).toEqual({ status: 'GAME_OVER', paused: false });
   });
 
@@ -511,7 +512,7 @@ describe('end states (G63, G64)', () => {
     expect(manager.state.status).toBe('VICTORY');
     expect(manager.state.wave).toBe(WAVES.length); // the last definition, not one past it
     expect(manager.state.waveActive).toBe(false);
-    expect(completedEvents.map((e) => e.wave)).toEqual([1, 2, 3, 4]); // no WAVE_COMPLETED for the last
+    expect(completedEvents.map((e) => e.wave)).toEqual([1, 2, 3, 4, 5, 6, 7]); // no WAVE_COMPLETED for the last
     expect(statusEvents.at(-1)).toEqual({ status: 'VICTORY', paused: false });
   });
 
@@ -820,5 +821,118 @@ describe('placement state (G12, G13, G43)', () => {
     expect(manager.state.playerHealth).toBe(100);
     expect(manager.state.currency).toBe(0);
     expect(manager.state.wave).toBe(1);
+  });
+});
+
+describe('upgrades (G69–G73)', () => {
+  // The level-2 cost is 60 (G69), so a fresh run (100, 50 after the
+  // purchase) is exactly the unaffordable case until the tests top up.
+  const withTower = (manager: GameStateManager): void => {
+    manager.selectTowerType('basic');
+    manager.placeTower('basic', 512, 464);
+  };
+
+  it('a placed tower starts at level 1 (G70)', () => {
+    const manager = new GameStateManager();
+    withTower(manager);
+
+    expect(manager.state.placedTowers).toEqual([
+      { id: 1, type: 'basic', x: 512, y: 464, level: 1 },
+    ]);
+  });
+
+  it('a successful upgrade deducts the cost of the next level atomically with the level advance (G71)', () => {
+    const manager = new GameStateManager();
+    manager.start();
+    withTower(manager); // 100 → 50
+    const sequence: string[] = [];
+    const upgraded: GameEventMap[typeof TOWER_UPGRADED][] = [];
+    manager.on(CURRENCY_CHANGED, () => sequence.push('currency'));
+    manager.on(TOWER_UPGRADED, (payload) => {
+      sequence.push('upgraded');
+      upgraded.push(payload);
+    });
+    manager.addCurrency(60); // 50 → 110: the level-2 cost is 60
+
+    manager.upgradeTower(1);
+
+    // The first 'currency' is the top-up; the purchase's deduction goes out
+    // before TOWER_UPGRADED.
+    expect(sequence).toEqual(['currency', 'currency', 'upgraded']);
+    expect(upgraded).toEqual([{ id: 1, level: 2 }]);
+    expect(manager.state.placedTowers).toEqual([
+      { id: 1, type: 'basic', x: 512, y: 464, level: 2 },
+    ]);
+    expect(manager.state.currency).toBe(50);
+  });
+
+  it('an unaffordable upgrade changes nothing: no deduction, no level, no event (G73)', () => {
+    const manager = new GameStateManager();
+    manager.start();
+    withTower(manager); // 50 left, below the 60 cost
+    const currencyEvents: GameEventMap[typeof CURRENCY_CHANGED][] = [];
+    const upgraded: GameEventMap[typeof TOWER_UPGRADED][] = [];
+    manager.on(CURRENCY_CHANGED, (payload) => currencyEvents.push(payload));
+    manager.on(TOWER_UPGRADED, (payload) => upgraded.push(payload));
+
+    manager.upgradeTower(1);
+
+    expect(currencyEvents).toEqual([]);
+    expect(upgraded).toEqual([]);
+    expect(manager.state.currency).toBe(50);
+    expect(manager.state.placedTowers[0]?.level).toBe(1);
+  });
+
+  it('the max level refuses: no deduction, no level, no event (G70)', () => {
+    const manager = new GameStateManager();
+    manager.start();
+    withTower(manager);
+    manager.addCurrency(1000);
+    manager.upgradeTower(1); // → 2
+    manager.upgradeTower(1); // → 3, the max
+    const before = manager.state.currency;
+    const currencyEvents: GameEventMap[typeof CURRENCY_CHANGED][] = [];
+    const upgraded: GameEventMap[typeof TOWER_UPGRADED][] = [];
+    manager.on(CURRENCY_CHANGED, (payload) => currencyEvents.push(payload));
+    manager.on(TOWER_UPGRADED, (payload) => upgraded.push(payload));
+
+    manager.upgradeTower(1);
+
+    expect(currencyEvents).toEqual([]);
+    expect(upgraded).toEqual([]);
+    expect(manager.state.currency).toBe(before);
+    expect(manager.state.placedTowers[0]?.level).toBe(3);
+  });
+
+  it('no double advance: one affordable tap is one level, a second tap at insufficient funds is a no-op (G71, G73)', () => {
+    const manager = new GameStateManager();
+    manager.start();
+    withTower(manager); // 50 left
+    manager.addCurrency(60); // 110
+    manager.upgradeTower(1); // → 2, 50 left; the level-3 cost is 90
+
+    manager.upgradeTower(1); // unaffordable: no-op
+
+    expect(manager.state.placedTowers[0]?.level).toBe(2);
+    expect(manager.state.currency).toBe(50);
+  });
+
+  it('an upgrade is legal only from PLAYING (G70–G73)', () => {
+    const manager = new GameStateManager(); // MENU
+    withTower(manager);
+    manager.addCurrency(60);
+    const upgraded: GameEventMap[typeof TOWER_UPGRADED][] = [];
+    manager.on(TOWER_UPGRADED, (payload) => upgraded.push(payload));
+
+    manager.upgradeTower(1); // MENU: refused
+
+    expect(upgraded).toEqual([]);
+    expect(manager.state.placedTowers[0]?.level).toBe(1);
+
+    manager.start();
+    manager.upgradeTower(1); // PLAYING: the same transaction succeeds
+
+    expect(upgraded).toEqual([{ id: 1, level: 2 }]);
+    expect(manager.state.placedTowers[0]?.level).toBe(2);
   });
 });
