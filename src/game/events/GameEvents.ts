@@ -10,9 +10,11 @@ export const WAVE_STATE_CHANGED = 'wave-state-changed' as const;
 export const TOWER_TYPE_SELECTED = 'tower-type-selected' as const;
 export const TOWER_PLACED = 'tower-placed' as const;
 export const TOWER_SELECTED = 'tower-selected' as const;
+export const TOWER_UPGRADED = 'tower-upgraded' as const;
 export const ENEMY_DAMAGED = 'enemy-damaged' as const;
 export const ENEMY_DEFEATED = 'enemy-defeated' as const;
 export const ENEMY_ESCAPED = 'enemy-escaped' as const;
+export const ENEMY_TYPE_FIRST_SPAWNED = 'enemy-type-first-spawned' as const;
 export const WAVE_STARTED = 'wave-started' as const;
 export const WAVE_COMPLETED = 'wave-completed' as const;
 
@@ -58,6 +60,12 @@ export interface EnemyEscapedPayload {
   enemyId: number;
 }
 
+// G81: the id of the enemy type that spawned for the first time in this run.
+// Exactly one emission per type per run, never for the basic enemy.
+export interface EnemyTypeFirstSpawnedPayload {
+  type: string;
+}
+
 // G13, G33, G58: the wave number that starts, and the wave number that just
 // completed.
 export interface WaveStartedPayload {
@@ -91,6 +99,13 @@ export interface TowerSelectedPayload {
   id: number | null;
 }
 
+// G71: the tower that just upgraded and its new level. CURRENCY_CHANGED
+// (the deduction) always goes out before this event.
+export interface TowerUpgradedPayload {
+  id: number;
+  level: number;
+}
+
 export type GameEventMap = {
   [HEALTH_CHANGED]: HealthChangedPayload;
   [CURRENCY_CHANGED]: CurrencyChangedPayload;
@@ -100,9 +115,11 @@ export type GameEventMap = {
   [TOWER_TYPE_SELECTED]: TowerTypeSelectedPayload;
   [TOWER_PLACED]: TowerPlacedPayload;
   [TOWER_SELECTED]: TowerSelectedPayload;
+  [TOWER_UPGRADED]: TowerUpgradedPayload;
   [ENEMY_DAMAGED]: EnemyDamagedPayload;
   [ENEMY_DEFEATED]: EnemyDefeatedPayload;
   [ENEMY_ESCAPED]: EnemyEscapedPayload;
+  [ENEMY_TYPE_FIRST_SPAWNED]: EnemyTypeFirstSpawnedPayload;
   [WAVE_STARTED]: WaveStartedPayload;
   [WAVE_COMPLETED]: WaveCompletedPayload;
 };

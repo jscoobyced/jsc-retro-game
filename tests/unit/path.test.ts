@@ -94,11 +94,14 @@ describe('battlefield config (G25, G59)', () => {
   it("is the spec's values", () => {
     expect(BASIC_ENEMY).toEqual({
       id: 'basic',
+      name: 'Basic Enemy',
       health: 100,
       speed: 80,
       size: 32,
       reward: 10,
       escapeDamage: 10,
+      armor: 0,
+      silhouette: 'circle',
     });
   });
 });

@@ -7,6 +7,7 @@ import {
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_TYPE_SELECTED,
+  TOWER_UPGRADED,
   WAVE_CHANGED,
   WAVE_STATE_CHANGED,
   type StatusChangedPayload,
@@ -67,6 +68,15 @@ const syncPlacement = (): void => {
 syncPlacement();
 manager.on(TOWER_PLACED, syncPlacement);
 manager.on(TOWER_TYPE_SELECTED, syncPlacement);
+
+// The tower-level seam (T3): each placed tower's level, comma-joined in
+// placement order, projected on load and on placement and upgrade.
+const syncTowerLevels = (): void => {
+  app.dataset.towerLevels = manager.state.placedTowers.map((t) => t.level).join(',');
+};
+syncTowerLevels();
+manager.on(TOWER_PLACED, syncTowerLevels);
+manager.on(TOWER_UPGRADED, syncTowerLevels);
 
 // The currency seam (T3): the player's currency (G44), projected on load and
 // on every purchase.

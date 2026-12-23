@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
-import type { EnemyConfig } from '../data/enemy.js';
+import type { EnemyConfig, Silhouette } from '../data/enemy.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, ENEMY, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
+import { ACCENT, ENEMY, INK, TOWER, UI_BG, UI_TEXT } from '../utils/constants.js';
 import { pointAt, totalLength, type PathPoint } from '../utils/path.js';
 
-// G24–G28: the basic enemy. A 32×32 circle placeholder (V3, V6) with a health
-// bar 8px above it (G26), advancing along the path data (G22) with delta time
-// (G27). At the exit it is marked finished, removed from the scene, and its
-// onFinished callback hands it to the spawner (G28). The combat getters (C2)
-// are the surface the pure combat systems read; health enters only through
-// setHealth (G52).
+// G24–G28: the enemy. A 32×32 shape-drawn sprite in its type's silhouette
+// (G78) with a health bar 8px above it (G26), advancing along the path data
+// (G22) with delta time (G27). At the exit it is marked finished, removed
+// from the scene, and its onFinished callback hands it to the spawner (G28).
+// The combat getters (C2) are the surface the pure combat systems read;
+// health enters only through setHealth (G52).
 export class Enemy {
   private readonly id: number;
   private progress = 0;
@@ -23,12 +23,14 @@ export class Enemy {
   private readonly onFinished: () => void;
   private readonly reward: number; // G59: the type's defeat bounty
   private readonly escapeDamage: number; // G59: the type's escape damage
+  private readonly armor: number; // G77: the type's flat per-hit reduction
+  private readonly silhouette: Silhouette; // G78: the type's shape
   private finished = false;
   private defeated = false;
   private destroyed = false;
   private flashing = false;
 
-  private readonly body: Phaser.GameObjects.Arc;
+  private readonly body: Phaser.GameObjects.Graphics;
   private readonly barTrack: Phaser.GameObjects.Rectangle;
   private readonly barFill: Phaser.GameObjects.Rectangle;
 
@@ -50,12 +52,13 @@ export class Enemy {
     this.onFinished = onFinished;
     this.reward = config.reward;
     this.escapeDamage = config.escapeDamage;
+    this.armor = config.armor;
+    this.silhouette = config.silhouette;
 
     const entrance = pointAt(points, 0);
     const barY = entrance.y - config.size / 2 - 8 - 4; // 8px clear, 4 = half the bar
-    this.body = scene.add
-      .circle(entrance.x, entrance.y, config.size / 2, hexColor(ENEMY))
-      .setStrokeStyle(2, hexColor(INK));
+    this.body = scene.add.graphics().setPosition(entrance.x, entrance.y);
+    this.drawBody(false);
     this.barTrack = scene.add
       .rectangle(entrance.x, barY, config.size, 8, hexColor(UI_BG))
       .setStrokeStyle(2, hexColor(INK));
@@ -71,7 +74,7 @@ export class Enemy {
     if (this.flashing) {
       // The hit flash (G53) lasts exactly one frame, restored here.
       this.flashing = false;
-      this.body.setFillStyle(hexColor(ENEMY));
+      this.drawBody(false);
     }
     this.progress = Math.min(this.progress + (this.speed * deltaMs) / 1000, this.length);
     const position = pointAt(this.points, this.progress);
@@ -96,7 +99,40 @@ export class Enemy {
   // G53: the body fills ui-text for one frame, restored by the next update().
   hitFlash(): void {
     this.flashing = true;
-    this.body.setFillStyle(hexColor(UI_TEXT));
+    this.drawBody(true);
+  }
+
+  // G78, G79: the silhouette, drawn once at spawn and only redrawn for the
+  // hit flash — the 32×32 shape (16px grid, V4) in its palette fill with the
+  // 2px ink outline (V6); the brute's armor plate in the tower blue. The
+  // front edge faces +x, the direction of travel at the entrance.
+  private drawBody(flash: boolean): void {
+    const g = this.body;
+    const fill = flash ? hexColor(UI_TEXT) : hexColor(ENEMY);
+    g.clear();
+    g.lineStyle(2, hexColor(INK), 1);
+    g.fillStyle(fill, 1);
+    switch (this.silhouette) {
+      case 'arrow':
+        g.fillTriangle(-16, -16, 16, 0, -16, 16);
+        g.strokeTriangle(-16, -16, 16, 0, -16, 16);
+        break;
+      case 'block':
+        g.fillRect(-16, -12, 32, 24);
+        g.strokeRect(-16, -12, 32, 24);
+        g.fillStyle(flash ? hexColor(UI_TEXT) : hexColor(TOWER), 1);
+        g.fillRect(4, -8, 8, 16); // the armor plate on the front edge (G79)
+        g.strokeRect(4, -8, 8, 16);
+        break;
+      case 'small':
+        g.fillCircle(0, 0, 10);
+        g.strokeCircle(0, 0, 10);
+        break;
+      default:
+        // 'circle': the basic enemy keeps its circle (G78)
+        g.fillCircle(0, 0, 16);
+        g.strokeCircle(0, 0, 16);
+    }
   }
 
   // G52: idempotent mark — no visuals, no events (the scene does the cleanup
@@ -129,6 +165,11 @@ export class Enemy {
 
   getRadius(): number {
     return this.radius;
+  }
+
+  // G77: the type's flat per-hit damage reduction, read at impact (G52).
+  getArmor(): number {
+    return this.armor;
   }
 
   // G59: the type's outcome values, read when the outcome happens.

@@ -4,14 +4,18 @@ import { BLOCKED_AREAS, PATH_POINTS } from '../data/path.js';
 import { TOWER_TYPES } from '../data/tower.js';
 import { WAVES } from '../data/waves.js';
 import {
+  ENEMY_TYPE_FIRST_SPAWNED,
   STATUS_CHANGED,
   TOWER_PLACED,
   TOWER_SELECTED,
   TOWER_TYPE_SELECTED,
+  TOWER_UPGRADED,
   WAVE_COMPLETED,
+  type EnemyTypeFirstSpawnedPayload,
   type TowerPlacedPayload,
   type TowerSelectedPayload,
   type TowerTypeSelectedPayload,
+  type TowerUpgradedPayload,
   type WaveCompletedPayload,
 } from '../events/GameEvents.js';
 import { Enemy } from '../entities/Enemy.js';
@@ -154,9 +158,12 @@ export default class GameScene extends Phaser.Scene {
     manager.on(TOWER_PLACED, this.onTowerPlaced);
     manager.on(TOWER_SELECTED, this.onTowerSelected);
     manager.on(TOWER_TYPE_SELECTED, this.onTypeSelected);
+    manager.on(TOWER_UPGRADED, this.onTowerUpgraded);
     // G65, G68: the end screen on the terminal statuses, the cleared banner.
     manager.on(STATUS_CHANGED, this.onStatusChanged);
     manager.on(WAVE_COMPLETED, this.onWaveCompleted);
+    // G81: the new-enemy banner, once per type per run (never the basic).
+    manager.on(ENEMY_TYPE_FIRST_SPAWNED, this.onEnemyTypeFirstSpawned);
   }
 
   // G49–G52: one tick, in the guard order (C9): spawner, combat, enemies,
@@ -180,7 +187,13 @@ export default class GameScene extends Phaser.Scene {
       );
       this.projectiles.push(
         new Projectile(this, fire.x, fire.y, fire.projectileSpeed, fire.target, () => {
-          this.combat.resolveImpact(fire, fire.target);
+          const blocked = this.combat.resolveImpact(fire, fire.target);
+          if (blocked) {
+            // G79: the blocked-hit marker at the impact point — "Blocked" in
+            // the chip's surface (G68), the word carrying the meaning (V3).
+            const position = fire.target.getPosition();
+            this.chip(position.x, position.y, 'Blocked', UI_TEXT);
+          }
         }),
       );
     }
@@ -210,6 +223,7 @@ export default class GameScene extends Phaser.Scene {
     manager.off(TOWER_PLACED, this.onTowerPlaced);
     manager.off(TOWER_SELECTED, this.onTowerSelected);
     manager.off(TOWER_TYPE_SELECTED, this.onTypeSelected);
+    manager.off(TOWER_UPGRADED, this.onTowerUpgraded);
     manager.off(STATUS_CHANGED, this.onStatusChanged);
     manager.off(WAVE_COMPLETED, this.onWaveCompleted);
     if (this.endScreen) {
@@ -292,10 +306,34 @@ export default class GameScene extends Phaser.Scene {
     if (config) {
       this.towers.set(
         payload.tower.id,
-        new Tower(this, payload.tower.id, config, payload.tower.x, payload.tower.y),
+        new Tower(
+          this,
+          payload.tower.id,
+          config,
+          payload.tower.x,
+          payload.tower.y,
+          payload.tower.level,
+        ),
       );
       // G68: the cost marker at the placed tower.
       this.chip(payload.tower.x, payload.tower.y, `-${config.cost}`, UI_TEXT);
+    }
+  };
+
+  // G71, G72: the upgraded tower's entity advances its level — the pips and
+  // (while selected) the range circle follow — and the purchase marker shows
+  // the cost just paid on the chip's surface (G68).
+  private readonly onTowerUpgraded = (payload: TowerUpgradedPayload): void => {
+    const tower = this.towers.get(payload.id);
+    if (!tower) return;
+    tower.setLevel(payload.level);
+    const state = (this.registry.get('gameState') as GameStateManager).state;
+    const placed = state.placedTowers.find((t) => t.id === payload.id);
+    const entry =
+      placed && TOWER_TYPES.find((c) => c.id === placed.type)?.upgradePath[payload.level - 2];
+    if (entry) {
+      const position = tower.getPosition();
+      this.chip(position.x, position.y, `-${entry.cost}`, UI_TEXT);
     }
   };
 
@@ -365,6 +403,29 @@ export default class GameScene extends Phaser.Scene {
       .setDepth(MARKER_DEPTH);
     const label = this.add
       .text(536, 76, `Wave ${payload.wave} cleared`, {
+        fontFamily: FONT,
+        fontSize: '12px',
+        color: UI_TEXT,
+      })
+      .setOrigin(0.5)
+      .setDepth(MARKER_DEPTH + 1);
+    this.time.delayedCall(2000, () => {
+      box.destroy();
+      label.destroy();
+    });
+  };
+
+  // G81, mockup: the new-enemy banner under the HUD — the wave-cleared
+  // banner's surface (G68), the type's display name, self-removing, never
+  // interactive.
+  private readonly onEnemyTypeFirstSpawned = (payload: EnemyTypeFirstSpawnedPayload): void => {
+    const name = ENEMY_TYPES.find((type) => type.id === payload.type)?.name ?? payload.type;
+    const box = this.add
+      .rectangle(536, 76, 240, 36, hexColor(UI_BG))
+      .setStrokeStyle(2, hexColor(INK))
+      .setDepth(MARKER_DEPTH);
+    const label = this.add
+      .text(536, 76, `New enemy: ${name}`, {
         fontFamily: FONT,
         fontSize: '12px',
         color: UI_TEXT,

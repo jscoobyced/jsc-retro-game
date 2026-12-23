@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Enemy } from '../../src/game/entities/Enemy.js';
-import type { TowerConfig } from '../../src/game/data/tower.js';
+import { BASIC_TOWER, type TowerConfig } from '../../src/game/data/tower.js';
 import { ENEMY_DAMAGED, ENEMY_DEFEATED, WAVE_CHANGED } from '../../src/game/events/GameEvents.js';
 import { GameStateManager } from '../../src/game/managers/GameStateManager.js';
 import { CombatSystem, type Fire } from '../../src/game/systems/CombatSystem.js';
@@ -18,6 +18,7 @@ interface Fake {
   y: number;
   alive: boolean;
   flashes: number;
+  armor: number;
 }
 
 // The same cast the spawner test uses, over the combat surface (C2).
@@ -25,6 +26,7 @@ const makeFake = (f: Fake): Enemy =>
   ({
     getId: () => f.id,
     getProgress: () => f.progress,
+    getArmor: () => f.armor,
     getHealth: () => f.health,
     setHealth: (h: number): void => {
       f.health = Math.max(h, 0);
@@ -42,8 +44,8 @@ const makeFake = (f: Fake): Enemy =>
     },
   }) as unknown as Enemy;
 
-const enemy = (id: number, x: number, y = 0, health = 100, progress = 0): Enemy =>
-  makeFake({ id, x, y, health, progress, alive: true, flashes: 0 });
+const enemy = (id: number, x: number, y = 0, health = 100, progress = 0, armor = 0): Enemy =>
+  makeFake({ id, x, y, health, progress, alive: true, flashes: 0, armor });
 
 const tower = (
   id: number,
@@ -64,6 +66,7 @@ const tower = (
     projectileSpeed: 300,
     targetingMode: mode,
     description: 'test',
+    upgradePath: BASIC_TOWER.upgradePath,
   };
   return { id, x, y, config };
 };
@@ -246,6 +249,64 @@ describe('CombatSystem: damage and defeat (G52)', () => {
     expect(damaged).toEqual([]);
     expect(defeated).toEqual([]);
     expect(combat.drainDefeated()).toEqual([]);
+  });
+});
+
+describe('CombatSystem: armor (G77)', () => {
+  it('armor reduces the damage of each hit: raw minus armor, floored at zero', () => {
+    const manager = new GameStateManager();
+    const combat = system(manager);
+    const damaged: Array<{ enemyId: number; health: number }> = [];
+    manager.on(ENEMY_DAMAGED, (payload) => damaged.push(payload));
+
+    // 200 health, 50 armor: a 75-damage hit deals 25.
+    const target = enemy(9, 50, 0, 200, 0, 50);
+    const fire: Fire = { id: 1, x: 0, y: 0, damage: 75, projectileSpeed: 300, target };
+
+    const blocked = combat.resolveImpact(fire, target);
+
+    expect(blocked).toBe(false);
+    expect(target.getHealth()).toBe(175);
+    expect(damaged).toEqual([{ enemyId: 9, health: 175 }]);
+  });
+
+  it('a hit whose raw damage does not exceed the armor is blocked: no health change, no event, no defeat (G77)', () => {
+    const manager = new GameStateManager();
+    const combat = system(manager);
+    const damaged: number[] = [];
+    const defeated: number[] = [];
+    manager.on(ENEMY_DAMAGED, (payload) => damaged.push(payload.enemyId));
+    manager.on(ENEMY_DEFEATED, (payload) => defeated.push(payload.enemyId));
+
+    // 100 health, 50 armor: a 20-damage hit is fully blocked.
+    const target = enemy(9, 50, 0, 100, 0, 50);
+    const fire: Fire = { id: 1, x: 0, y: 0, damage: 20, projectileSpeed: 300, target };
+
+    const blocked = combat.resolveImpact(fire, target);
+
+    expect(blocked).toBe(true);
+    expect(target.getHealth()).toBe(100);
+    expect(damaged).toEqual([]); // no ENEMY_DAMAGED
+    expect(defeated).toEqual([]);
+    expect(target.isAlive()).toBe(true);
+    expect(combat.drainDefeated()).toEqual([]);
+  });
+
+  it('a hit whose raw damage exactly equals the armor is blocked (G77)', () => {
+    const manager = new GameStateManager();
+    const combat = system(manager);
+    const damaged: number[] = [];
+    manager.on(ENEMY_DAMAGED, (payload) => damaged.push(payload.enemyId));
+
+    // 100 health, 50 armor: a 50-damage hit deals exactly 0.
+    const target = enemy(9, 50, 0, 100, 0, 50);
+    const fire: Fire = { id: 1, x: 0, y: 0, damage: 50, projectileSpeed: 300, target };
+
+    const blocked = combat.resolveImpact(fire, target);
+
+    expect(blocked).toBe(true);
+    expect(target.getHealth()).toBe(100);
+    expect(damaged).toEqual([]);
   });
 });
 
