@@ -365,10 +365,15 @@ export class TowerSelectionPanel {
   }
 
   // G35: the scene's pointer logic ignores any point inside the dock — the
-  // panel's box while it shows, the card's box otherwise (G74).
+  // panel's box while it shows, the card's box otherwise (G74). The Cancel
+  // zone is terrain while the panel shows: the button hides with the card
+  // (G39), and a tap there dismisses the selection (G42).
   isUiPoint(x: number, y: number): boolean {
     const dock = this.panelVisible ? TowerSelectionPanel.PANEL_BOX : this.cardBox;
-    return this.inZone(x, y, dock) || this.inZone(x, y, TowerSelectionPanel.CANCEL);
+    return (
+      this.inZone(x, y, dock) ||
+      (!this.panelVisible && this.inZone(x, y, TowerSelectionPanel.CANCEL))
+    );
   }
 
   private inZone(
@@ -542,6 +547,10 @@ export class TowerSelectionPanel {
     this.nameText.setVisible(card);
     this.costText.setVisible(card);
     this.descText.setVisible(card);
+    // G39: Cancel is a placement control, and placement and tower selection
+    // are never active at once — the button hides with the card.
+    this.cancel.setVisible(card);
+    this.cancelLabel.setVisible(card);
     this.refreshAffordability();
   }
 

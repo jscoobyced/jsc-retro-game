@@ -25,16 +25,16 @@ exactly two Basic Towers. See `docs/STATUS.md` for the state of things and
 
 ## Commands
 
-| Command           | What                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm install`    | Install dependencies (once, and in each new worktree)                                                   |
-| `pnpm dev`        | Dev server at http://localhost:5173                                                                     |
-| `pnpm build`      | Production build into `dist/`                                                                           |
-| `pnpm test`       | Unit tests only (Vitest, Node)                                                                          |
-| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                                       |
-| `pnpm check`      | Everything, before calling work finished                                                                |
-| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement + combat), manual — headless Chromium in this container |
-| `pnpm format`     | Fix formatting                                                                                          |
+| Command           | What                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`    | Install dependencies (once, and in each new worktree)                                                                      |
+| `pnpm dev`        | Dev server at http://localhost:5173                                                                                        |
+| `pnpm build`      | Production build into `dist/`                                                                                              |
+| `pnpm test`       | Unit tests only (Vitest, Node)                                                                                             |
+| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                                                          |
+| `pnpm check`      | Everything, before calling work finished                                                                                   |
+| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement + combat + waves + upgrades), manual — headless Chromium in this container |
+| `pnpm format`     | Fix formatting                                                                                                             |
 
 `pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
 Chromium is available in this container at `/ms-playwright`, but its build is newer

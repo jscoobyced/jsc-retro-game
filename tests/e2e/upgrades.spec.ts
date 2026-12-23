@@ -117,9 +117,13 @@ test('an upgrade pays, takes effect, and the campaign continues', async ({ page 
   // G52, G31, G57: the upgraded tower — more damage, range and speed than
   // level 1 — still defeats enemies, so the defeated seam rises past its
   // value at the upgrade and the wave completes: inactive, the active count
-  // at 0, the wave number advanced to 2 (G58).
+  // at 0, the wave number advanced to 2 (G58). The last enemy is usually
+  // beyond the single tower's range window and walks the whole path out — an
+  // escape, like the waves spec — and a wave completes on escapes as well as
+  // defeats (G31), so the wait covers a full path traversal (2560 px at 80
+  // px/s, plus the late spawn), not just the combat.
   const defeatedBefore = Number(await app.getAttribute('data-defeated-enemies'));
-  await expect(app).toHaveAttribute('data-wave-active', 'false', { timeout: 30_000 });
+  await expect(app).toHaveAttribute('data-wave-active', 'false', { timeout: 60_000 });
   await expect(app).toHaveAttribute('data-active-enemies', '0');
   expect(Number(await app.getAttribute('data-defeated-enemies'))).toBeGreaterThan(defeatedBefore);
   await expect(app).toHaveAttribute('data-wave', '2');
