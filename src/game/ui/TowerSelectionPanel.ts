@@ -499,7 +499,7 @@ export class TowerSelectionPanel {
     const btnLeft = contentRight - btnW;
     this.upgradeBtn.setSize(btnW, p.footH);
     this.upgradeBtn.setPosition(btnLeft + btnW / 2, footCenter);
-    this.upgradeLabel.setPosition(btnLeft + 12 + labelW / 2 + (withLock ? 0 : 12), footCenter);
+    this.upgradeLabel.setPosition(btnLeft + 12 + labelW / 2, footCenter);
     this.btnLock.setPosition(btnLeft + 12 + labelW + 15, footCenter);
     const alpha = withLock ? 0.5 : 1;
     this.panelName.setAlpha(alpha);

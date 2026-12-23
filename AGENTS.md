@@ -28,9 +28,11 @@ pnpm format       # fix the formatting
 
 Each change has a folder `docs/changes/<branch name>/` with its `intent.md`, `plan.md` and later its `review.md` and `ui-check.md`. Read only the folder for the current branch. The intent wins over the spec, and the spec wins over the plan.
 
-Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
+Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). The same goes for claims about tests, in the spec and the plan: open the test and find the assertion (and the viewport or state it names) before writing that something is tested. A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
 
 The owner of the branch makes the commits. Don't commit unless asked, and don't put commits in a plan.
+
+A "matches the mockup" claim, from the ui-check or its manual substitute, is made part by part: compare alignment, spacing, overflow and direction of travel in the screenshot, not just that the element is there.
 
 ## Working on this computer
 

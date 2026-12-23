@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASIC_TOWER, effectiveStats } from '../../src/game/data/tower.js';
+import { GameStateManager } from '../../src/game/managers/GameStateManager.js';
 
 // G69, G72: the upgrade path's values and shape, and the effective stats at
 // each level. T1: pure data, no Phaser.
@@ -53,5 +54,31 @@ describe('effectiveStats (G72)', () => {
     expect(effectiveStats(BASIC_TOWER, 99)).toEqual(effectiveStats(BASIC_TOWER, 3));
     expect(BASIC_TOWER.damage).toBe(50);
     expect(BASIC_TOWER.range).toBe(150);
+  });
+});
+
+describe('invalid upgrade definitions', () => {
+  it.each([0, -60, Number.NaN])('a cost of %s is refused: no charge, no level', (cost) => {
+    const entry = BASIC_TOWER.upgradePath[0]!;
+    const original = entry.cost;
+    entry.cost = cost;
+    try {
+      const manager = new GameStateManager();
+      manager.start();
+      manager.selectTowerType('basic');
+      manager.placeTower('basic', 0, 0);
+
+      manager.upgradeTower(1);
+
+      expect(manager.state.currency).toBe(50);
+      expect(manager.state.placedTowers[0]?.level).toBe(1);
+    } finally {
+      entry.cost = original;
+    }
+  });
+
+  it('an empty path keeps the base stats at any level', () => {
+    const config = { ...BASIC_TOWER, upgradePath: [] };
+    expect(effectiveStats(config, 3)).toBe(config);
   });
 });

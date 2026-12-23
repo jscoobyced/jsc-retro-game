@@ -18,6 +18,8 @@ export class Enemy {
   private readonly speed: number;
   private readonly radius: number;
   private readonly barWidth: number;
+  private readonly barOffset: number; // bar centre above the sprite's (G26)
+  private readonly scale: number; // the silhouettes are drawn at 32×32
   private readonly points: readonly PathPoint[];
   private readonly length: number;
   private readonly onFinished: () => void;
@@ -48,6 +50,8 @@ export class Enemy {
     this.speed = config.speed;
     this.radius = config.size / 2; // G51: the impact check's radius
     this.barWidth = config.size - 4; // the fill's inset inside the track (V6)
+    this.barOffset = config.size / 2 + 8 + 4; // 8px clear, 4 = half the bar
+    this.scale = config.size / 32;
     this.length = totalLength(points);
     this.onFinished = onFinished;
     this.reward = config.reward;
@@ -56,8 +60,8 @@ export class Enemy {
     this.silhouette = config.silhouette;
 
     const entrance = pointAt(points, 0);
-    const barY = entrance.y - config.size / 2 - 8 - 4; // 8px clear, 4 = half the bar
-    this.body = scene.add.graphics().setPosition(entrance.x, entrance.y);
+    const barY = entrance.y - this.barOffset;
+    this.body = scene.add.graphics().setPosition(entrance.x, entrance.y).setScale(this.scale);
     this.drawBody(false);
     this.barTrack = scene.add
       .rectangle(entrance.x, barY, config.size, 8, hexColor(UI_BG))
@@ -78,9 +82,11 @@ export class Enemy {
     }
     this.progress = Math.min(this.progress + (this.speed * deltaMs) / 1000, this.length);
     const position = pointAt(this.points, this.progress);
+    // G78, G79: the sprite's front faces the direction of travel.
     this.body.setPosition(position.x, position.y);
-    this.barTrack.setPosition(position.x, position.y - 28);
-    this.barFill.setPosition(position.x - this.barWidth / 2, position.y - 28);
+    this.body.setRotation(Math.atan2(position.facing.y, position.facing.x));
+    this.barTrack.setPosition(position.x, position.y - this.barOffset);
+    this.barFill.setPosition(position.x - this.barWidth / 2, position.y - this.barOffset);
     if (this.progress >= this.length) {
       // G28: finished at the exit — removed from the scene, then handed over.
       this.finished = true;
@@ -105,12 +111,12 @@ export class Enemy {
   // G78, G79: the silhouette, drawn once at spawn and only redrawn for the
   // hit flash — the 32×32 shape (16px grid, V4) in its palette fill with the
   // 2px ink outline (V6); the brute's armor plate in the tower blue. The
-  // front edge faces +x, the direction of travel at the entrance.
+  // front edge is drawn facing +x; update() rotates it to the travel direction.
   private drawBody(flash: boolean): void {
     const g = this.body;
     const fill = flash ? hexColor(UI_TEXT) : hexColor(ENEMY);
     g.clear();
-    g.lineStyle(2, hexColor(INK), 1);
+    g.lineStyle(2 / this.scale, hexColor(INK), 1); // stays 2px on screen (V6)
     g.fillStyle(fill, 1);
     switch (this.silhouette) {
       case 'arrow':

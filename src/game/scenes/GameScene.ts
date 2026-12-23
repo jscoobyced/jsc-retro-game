@@ -164,6 +164,8 @@ export default class GameScene extends Phaser.Scene {
     manager.on(WAVE_COMPLETED, this.onWaveCompleted);
     // G81: the new-enemy banner, once per type per run (never the basic).
     manager.on(ENEMY_TYPE_FIRST_SPAWNED, this.onEnemyTypeFirstSpawned);
+    // Phaser never calls shutdown() by itself, and the next run reuses this instance.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
   }
 
   // G49–G52: one tick, in the guard order (C9): spawner, combat, enemies,
@@ -226,6 +228,7 @@ export default class GameScene extends Phaser.Scene {
     manager.off(TOWER_UPGRADED, this.onTowerUpgraded);
     manager.off(STATUS_CHANGED, this.onStatusChanged);
     manager.off(WAVE_COMPLETED, this.onWaveCompleted);
+    manager.off(ENEMY_TYPE_FIRST_SPAWNED, this.onEnemyTypeFirstSpawned);
     if (this.endScreen) {
       this.endScreen.destroy();
       this.endScreen = null;

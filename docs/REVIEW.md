@@ -25,8 +25,6 @@ An Important finding must be fixed before the change merges. A finding is Import
 - lets input from outside the product (a request, a file, a command line) crash it, hang it or corrupt data, where it should reply with a clear error
 - adds behavior, options or files that neither the spec nor the plan describe
 
-The product is not defined yet; the first review runs at the Deploy of the first change, after this list holds the product's invariants.
-
 ## Nits
 
 A nit is a small point, such as style or naming, that doesn't block the merge. Report at most five per review.

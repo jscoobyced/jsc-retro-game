@@ -10,6 +10,8 @@ import { expect, test } from '@playwright/test';
 // defeats enemies, so the wave completes (G52), and the Next Wave press
 // starts wave 2 (G58). Known-slow, like the waves spec.
 const DESIGN = { width: 960, height: 540 };
+// Q1: a landscape phone.
+test.use({ viewport: { width: 844, height: 390 } });
 // Must match the Play button position in MainMenuScene.
 const PLAY_BUTTON = { x: DESIGN.width / 2, y: DESIGN.height / 2 + 60 };
 // Must match the Start Wave / Next Wave button center in HUD.

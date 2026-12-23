@@ -111,8 +111,8 @@ services:
     network_mode: "host"
     stdin_open: true
     tty: true
-    environment:
-      GITHUB_TOKEN: \${GITHUB_TOKEN:-}
+    env_file:
+      - ${LOCAL_WORKSPACE_FOLDER:-.}/.env
     volumes:
       - \${LOCAL_WORKSPACE_FOLDER:-.}/db:/home/node/.local/share/opencode
       - \${LOCAL_WORKSPACE_FOLDER:-..}:/home/node/workspace
@@ -158,8 +158,8 @@ step "Preparing Docker environment"
 
 DOCKERCOMPOSEFILE="./opencode/docker-compose.yml"
 
-if [ -f "${DOCKERCOMPOSEFILE}.local" ]; then
-  DOCKERCOMPOSEFILE="${DOCKERCOMPOSEFILE}.local"
+if [ -f "./opencode/${DOCKERCOMPOSEFILE}.local" ]; then
+  DOCKERCOMPOSEFILE="./opencode/${DOCKERCOMPOSEFILE}.local"
   info "Using local Docker Compose override."
 fi
 
@@ -185,10 +185,6 @@ success "Docker image is ready."
 step "Starting OpenCode development container"
 
 COMPOSE_ARGS=(-f "$DOCKERCOMPOSEFILE" -p "$PROJECT_NAME")
-
-if [ -f .env ]; then
-  COMPOSE_ARGS+=(--env-file .env)
-fi
 
 docker compose "${COMPOSE_ARGS[@]}" up -d
 
