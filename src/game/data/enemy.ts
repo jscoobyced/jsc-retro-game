@@ -2,9 +2,6 @@
 // behavior and the wave definitions' timing (G54). The concrete values are
 // initial placeholders for testing, not final balance decisions (G76).
 
-// G78: the silhouettes — what the Enemy renders from the type's data.
-export type Silhouette = 'circle' | 'arrow' | 'block' | 'small';
-
 export interface EnemyConfig {
   id: string; // named by the wave definitions' groups (G54)
   name: string; // the display name (the new-enemy banner, G81)
@@ -14,7 +11,9 @@ export interface EnemyConfig {
   reward: number; // currency a defeat of this type pays (G60)
   escapeDamage: number; // lives an escape of this type costs (G61)
   armor: number; // flat per-hit damage reduction (G77)
-  silhouette: Silhouette; // G78
+  // G78, G82: the walk animation's key in the asset catalog (A11) — what the
+  // Enemy plays while it advances, flipping the texture on leftward travel.
+  sprite: string;
 }
 
 export const BASIC_ENEMY: EnemyConfig = {
@@ -26,7 +25,7 @@ export const BASIC_ENEMY: EnemyConfig = {
   reward: 10,
   escapeDamage: 10,
   armor: 0,
-  silhouette: 'circle',
+  sprite: 'basic-walk',
 };
 
 export const RUNNER_ENEMY: EnemyConfig = {
@@ -38,7 +37,7 @@ export const RUNNER_ENEMY: EnemyConfig = {
   reward: 8,
   escapeDamage: 8,
   armor: 0,
-  silhouette: 'arrow',
+  sprite: 'runner-walk',
 };
 
 export const BRUTE_ENEMY: EnemyConfig = {
@@ -50,7 +49,7 @@ export const BRUTE_ENEMY: EnemyConfig = {
   reward: 30,
   escapeDamage: 25,
   armor: 50,
-  silhouette: 'block',
+  sprite: 'brute-walk',
 };
 
 export const SWARM_ENEMY: EnemyConfig = {
@@ -62,7 +61,7 @@ export const SWARM_ENEMY: EnemyConfig = {
   reward: 4,
   escapeDamage: 4,
   armor: 0,
-  silhouette: 'small',
+  sprite: 'swarm-walk',
 };
 
 // Every enemy type (G25, G76), in introduction order: the basic enemy the

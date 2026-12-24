@@ -1,15 +1,18 @@
 import Phaser from 'phaser';
-import type { EnemyConfig, Silhouette } from '../data/enemy.js';
+import type { EnemyConfig } from '../data/enemy.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, ENEMY, INK, TOWER, UI_BG, UI_TEXT } from '../utils/constants.js';
+import { ACCENT, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 import { pointAt, totalLength, type PathPoint } from '../utils/path.js';
 
-// G24–G28: the enemy. A 32×32 shape-drawn sprite in its type's silhouette
-// (G78) with a health bar 8px above it (G26), advancing along the path data
-// (G22) with delta time (G27). At the exit it is marked finished, removed
-// from the scene, and its onFinished callback hands it to the spawner (G28).
-// The combat getters (C2) are the surface the pure combat systems read;
-// health enters only through setHealth (G52).
+// G24–G28: the enemy. A 32×32 sprite from the asset catalog (A11) in its
+// type's walk animation (G78), with a health bar 8px above it (G26),
+// advancing along the path data (G22) with delta time (G27). The walk loop
+// plays while the enemy advances: the sprite flips horizontally when moving
+// left and keeps its last horizontal facing on vertical segments (G82), and
+// the loop stops when the enemy is defeated or removed. At the exit it is
+// marked finished, removed from the scene, and its onFinished callback hands
+// it to the spawner (G28). The combat getters (C2) are the surface the pure
+// combat systems read; health enters only through setHealth (G52).
 export class Enemy {
   private readonly id: number;
   private progress = 0;
@@ -19,20 +22,18 @@ export class Enemy {
   private readonly radius: number;
   private readonly barWidth: number;
   private readonly barOffset: number; // bar centre above the sprite's (G26)
-  private readonly scale: number; // the silhouettes are drawn at 32×32
   private readonly points: readonly PathPoint[];
   private readonly length: number;
   private readonly onFinished: () => void;
   private readonly reward: number; // G59: the type's defeat bounty
   private readonly escapeDamage: number; // G59: the type's escape damage
   private readonly armor: number; // G77: the type's flat per-hit reduction
-  private readonly silhouette: Silhouette; // G78: the type's shape
   private finished = false;
   private defeated = false;
   private destroyed = false;
   private flashing = false;
 
-  private readonly body: Phaser.GameObjects.Graphics;
+  private readonly body: Phaser.GameObjects.Sprite;
   private readonly barTrack: Phaser.GameObjects.Rectangle;
   private readonly barFill: Phaser.GameObjects.Rectangle;
 
@@ -51,18 +52,18 @@ export class Enemy {
     this.radius = config.size / 2; // G51: the impact check's radius
     this.barWidth = config.size - 4; // the fill's inset inside the track (V6)
     this.barOffset = config.size / 2 + 8 + 4; // 8px clear, 4 = half the bar
-    this.scale = config.size / 32;
     this.length = totalLength(points);
     this.onFinished = onFinished;
     this.reward = config.reward;
     this.escapeDamage = config.escapeDamage;
     this.armor = config.armor;
-    this.silhouette = config.silhouette;
 
     const entrance = pointAt(points, 0);
     const barY = entrance.y - this.barOffset;
-    this.body = scene.add.graphics().setPosition(entrance.x, entrance.y).setScale(this.scale);
-    this.drawBody(false);
+    // G78, G82: the walk loop starts at spawn — the art faces right by
+    // default, and the flip in update() handles leftward travel.
+    this.body = scene.add.sprite(entrance.x, entrance.y, config.sprite);
+    this.body.play(config.sprite);
     this.barTrack = scene.add
       .rectangle(entrance.x, barY, config.size, 8, hexColor(UI_BG))
       .setStrokeStyle(2, hexColor(INK));
@@ -78,13 +79,18 @@ export class Enemy {
     if (this.flashing) {
       // The hit flash (G53) lasts exactly one frame, restored here.
       this.flashing = false;
-      this.drawBody(false);
+      this.body.clearTint();
     }
     this.progress = Math.min(this.progress + (this.speed * deltaMs) / 1000, this.length);
     const position = pointAt(this.points, this.progress);
-    // G78, G79: the sprite's front faces the direction of travel.
     this.body.setPosition(position.x, position.y);
-    this.body.setRotation(Math.atan2(position.facing.y, position.facing.x));
+    // G82: flip on horizontal travel; a vertical segment (facing.x is 0)
+    // keeps the last horizontal facing.
+    if (position.facing.x < 0) {
+      this.body.setFlipX(true);
+    } else if (position.facing.x > 0) {
+      this.body.setFlipX(false);
+    }
     this.barTrack.setPosition(position.x, position.y - this.barOffset);
     this.barFill.setPosition(position.x - this.barWidth / 2, position.y - this.barOffset);
     if (this.progress >= this.length) {
@@ -102,49 +108,18 @@ export class Enemy {
     this.barFill.width = this.barWidth * (this.health / this.maxHealth);
   }
 
-  // G53: the body fills ui-text for one frame, restored by the next update().
+  // G53: the sprite is tinted ui-text for one frame, restored by the next
+  // update().
   hitFlash(): void {
     this.flashing = true;
-    this.drawBody(true);
-  }
-
-  // G78, G79: the silhouette, drawn once at spawn and only redrawn for the
-  // hit flash — the 32×32 shape (16px grid, V4) in its palette fill with the
-  // 2px ink outline (V6); the brute's armor plate in the tower blue. The
-  // front edge is drawn facing +x; update() rotates it to the travel direction.
-  private drawBody(flash: boolean): void {
-    const g = this.body;
-    const fill = flash ? hexColor(UI_TEXT) : hexColor(ENEMY);
-    g.clear();
-    g.lineStyle(2 / this.scale, hexColor(INK), 1); // stays 2px on screen (V6)
-    g.fillStyle(fill, 1);
-    switch (this.silhouette) {
-      case 'arrow':
-        g.fillTriangle(-16, -16, 16, 0, -16, 16);
-        g.strokeTriangle(-16, -16, 16, 0, -16, 16);
-        break;
-      case 'block':
-        g.fillRect(-16, -12, 32, 24);
-        g.strokeRect(-16, -12, 32, 24);
-        g.fillStyle(flash ? hexColor(UI_TEXT) : hexColor(TOWER), 1);
-        g.fillRect(4, -8, 8, 16); // the armor plate on the front edge (G79)
-        g.strokeRect(4, -8, 8, 16);
-        break;
-      case 'small':
-        g.fillCircle(0, 0, 10);
-        g.strokeCircle(0, 0, 10);
-        break;
-      default:
-        // 'circle': the basic enemy keeps its circle (G78)
-        g.fillCircle(0, 0, 16);
-        g.strokeCircle(0, 0, 16);
-    }
+    this.body.setTint(hexColor(UI_TEXT));
   }
 
   // G52: idempotent mark — no visuals, no events (the scene does the cleanup
-  // and the manager does the counting).
+  // and the manager does the counting). G82: the walk loop stops here.
   setDefeated(): void {
     this.defeated = true;
+    this.body.stop();
   }
 
   isAlive(): boolean {

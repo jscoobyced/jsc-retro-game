@@ -101,7 +101,7 @@ describe('battlefield config (G25, G59)', () => {
       reward: 10,
       escapeDamage: 10,
       armor: 0,
-      silhouette: 'circle',
+      sprite: 'basic-walk',
     });
   });
 });

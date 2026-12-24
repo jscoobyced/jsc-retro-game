@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ANIMATIONS } from '../../src/game/data/assets.js';
 import {
   BASIC_ENEMY,
   BRUTE_ENEMY,
@@ -17,7 +18,7 @@ describe('the roster (G25, G76)', () => {
     expect(ENEMY_TYPES.map((type) => type.id)).toEqual(['basic', 'runner', 'brute', 'swarm']);
   });
 
-  it('the basic enemy keeps the MVP values, with zero armor and the circle silhouette', () => {
+  it('the basic enemy keeps the MVP values, with zero armor and its walk sprite', () => {
     expect(BASIC_ENEMY).toEqual({
       id: 'basic',
       name: 'Basic Enemy',
@@ -27,7 +28,7 @@ describe('the roster (G25, G76)', () => {
       reward: 10,
       escapeDamage: 10,
       armor: 0,
-      silhouette: 'circle',
+      sprite: 'basic-walk',
     });
   });
 
@@ -41,7 +42,7 @@ describe('the roster (G25, G76)', () => {
       reward: 8,
       escapeDamage: 8,
       armor: 0,
-      silhouette: 'arrow',
+      sprite: 'runner-walk',
     });
   });
 
@@ -55,7 +56,7 @@ describe('the roster (G25, G76)', () => {
       reward: 30,
       escapeDamage: 25,
       armor: 50,
-      silhouette: 'block',
+      sprite: 'brute-walk',
     });
   });
 
@@ -69,13 +70,22 @@ describe('the roster (G25, G76)', () => {
       reward: 4,
       escapeDamage: 4,
       armor: 0,
-      silhouette: 'small',
+      sprite: 'swarm-walk',
     });
   });
 
   it('every type is 32×32 on the shared sprite size (G26)', () => {
     for (const type of ENEMY_TYPES) {
       expect(type.size).toBe(32);
+    }
+  });
+
+  it('every sprite resolves to a walk animation in the asset catalog (A11, G82)', () => {
+    for (const type of ENEMY_TYPES) {
+      expect(
+        ANIMATIONS.some((animation) => animation.key === type.sprite),
+        type.id,
+      ).toBe(true);
     }
   });
 });
