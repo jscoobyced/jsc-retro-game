@@ -67,6 +67,7 @@ const tower = (
     targetingMode: mode,
     description: 'test',
     upgradePath: BASIC_TOWER.upgradePath,
+    spriteKeys: BASIC_TOWER.spriteKeys,
   };
   return { id, x, y, config };
 };

@@ -1,19 +1,21 @@
 import Phaser from 'phaser';
 import { effectiveStats, type TowerConfig } from '../data/tower.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, INK, TOWER, UI_BG } from '../utils/constants.js';
+import { ACCENT, INK, UI_BG } from '../utils/constants.js';
 
 // G37: the placed tower's footprint — shared with the scene's canPlace call
-// so one constant sizes both the visual and the G40 footprint rule.
+// so one constant sizes both the visual and the G40 footprint rule. The
+// level sprites (G84) are TOWER_SIZE × TOWER_SIZE (V4).
 export const TOWER_SIZE = 48;
 
-// G37, G42, G75: the placed tower — a 48×48 tower square with a 2px ink
-// outline (V4), its level as pips below it (G75), and on selection a 2px
+// G37, G42, G75: the placed tower — its level's 48×48 sprite from the asset
+// catalog (A11, G84), its level as pips below it (G75), and on selection a 2px
 // accent square outline 4px clear plus a range circle (2px accent stroke, no
 // fill, world coordinates) at the tower's effective range (G72) — shown and
 // hidden on selection change and resized on upgrade, never redrawn per frame.
-// No combat rules (A1, A2) — the combat systems (G49–G52) read the id,
-// position and configuration reference through the getters.
+// playAttack plays the one-shot attack animation and returns to the idle
+// frame (G83). No combat rules (A1, A2) — the combat systems (G49–G52) read
+// the id, position and configuration reference through the getters.
 export class Tower {
   private destroyed = false;
   private readonly id: number;
@@ -21,7 +23,7 @@ export class Tower {
   private level: number;
   private selected = false;
 
-  private readonly body: Phaser.GameObjects.Rectangle;
+  private readonly body: Phaser.GameObjects.Sprite;
   private readonly outline: Phaser.GameObjects.Rectangle;
   private readonly range: Phaser.GameObjects.Arc;
   private readonly pips: Phaser.GameObjects.Graphics;
@@ -37,9 +39,16 @@ export class Tower {
     this.id = id;
     this.config = config;
     this.level = level;
-    this.body = scene.add
-      .rectangle(x, y, TOWER_SIZE, TOWER_SIZE, hexColor(TOWER))
-      .setStrokeStyle(2, hexColor(INK));
+    this.body = scene.add.sprite(x, y, config.spriteKeys[level - 1]);
+    // G83: when the one-shot attack completes, back to the level's idle frame.
+    this.body.on(
+      Phaser.Animations.Events.ANIMATION_COMPLETE,
+      (animation: Phaser.Animations.Animation) => {
+        if (animation.key === `${this.config.id}-attack`) {
+          this.body.setTexture(this.config.spriteKeys[this.level - 1]);
+        }
+      },
+    );
     // 4px clear: the body's edge sits 24px from the center, the outline's
     // stroke inner edge at 28px (rect edge 29, 2px stroke centered).
     this.outline = scene.add
@@ -95,15 +104,25 @@ export class Tower {
     return { x: this.body.x, y: this.body.y };
   }
 
-  // G71: advance the level — the pips update, and the range circle follows
-  // the new effective range while selected (G42).
+  // G71: advance the level — the sprite switches to the level's frame (G84),
+  // the pips update, and the range circle follows the new effective range
+  // while selected (G42).
   setLevel(level: number): void {
     if (this.destroyed) return;
     this.level = level;
+    if (this.body.anims.isPlaying) this.body.stop(); // an in-flight attack ends on the new frame
+    this.body.setTexture(this.config.spriteKeys[level - 1]);
     this.drawPips();
     if (this.selected) {
       this.range.setRadius(effectiveStats(this.config, level).range);
     }
+  }
+
+  // G83: the fire feedback — the one-shot attack animation (fire/recoil);
+  // the completion handler above restores the idle frame. Replaying while it
+  // is already playing is a no-op in Phaser.
+  playAttack(): void {
+    this.body.play(`${this.config.id}-attack`);
   }
 
   setSelected(selected: boolean): void {

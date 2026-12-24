@@ -39,6 +39,7 @@ const tower = (mode: TargetingMode, x = 0, y = 0, range = 150): TowerView => {
     targetingMode: mode,
     description: 'test',
     upgradePath: BASIC_TOWER.upgradePath,
+    spriteKeys: BASIC_TOWER.spriteKeys,
   };
   return { id: 1, x, y, config };
 };

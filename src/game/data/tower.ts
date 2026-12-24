@@ -25,6 +25,9 @@ export interface TowerConfig {
   targetingMode: TargetingMode; // G50
   description: string;
   upgradePath: UpgradePathEntry[]; // G69: empty means the tower never upgrades
+  // G84: the sprite's frame key per level (level 1 at index 0) — one catalog
+  // key (A11) per level of the upgrade path.
+  spriteKeys: string[];
 }
 
 export const BASIC_TOWER: TowerConfig = {
@@ -43,6 +46,7 @@ export const BASIC_TOWER: TowerConfig = {
     // level 3
     { cost: 90, damage: 110, range: 200, attackSpeed: 1.5, projectileSpeed: 300 },
   ],
+  spriteKeys: ['basic-level-1', 'basic-level-2', 'basic-level-3'],
 };
 
 // G72: the tower's stats at a level — the base values at level 1, the path
