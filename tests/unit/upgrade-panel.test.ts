@@ -35,7 +35,14 @@ const fake = (): Fake => {
 const openPanel = () => {
   const manager = new GameStateManager();
   const scene = {
-    add: { text: fake, rectangle: fake, graphics: fake, container: fake },
+    add: {
+      text: fake,
+      rectangle: fake,
+      graphics: fake,
+      container: fake,
+      image: fake,
+      sprite: fake,
+    },
     events: { once: () => {} },
   };
   const panel = new TowerSelectionPanel(scene as never, manager);

@@ -15,7 +15,7 @@ const START_WAVE = { x: 788, y: 24 };
 const CARD = { x: 131, y: 492 };
 // Both 16-aligned (they snap to themselves), valid terrain — the footprint
 // (y 56–104) sits below the HUD bar (48) and clear of the top path band
-// (which starts at y 116) and the terrain cluster at (480, 64), one
+// (which starts at y 116) and the tuft sprite at (482, 60), one
 // footprint apart (80 > 48), and both within the 150 range of the first path
 // segment (60 px to the centerline).
 const TOWER_A_TAP = { x: 368, y: 80 };

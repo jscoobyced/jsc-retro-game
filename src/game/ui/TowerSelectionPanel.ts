@@ -10,15 +10,16 @@ import {
 } from '../events/GameEvents.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, DESIGN_HEIGHT, ENEMY, INK, TOWER, UI_BG, UI_TEXT } from '../utils/constants.js';
+import { ACCENT, DESIGN_HEIGHT, ENEMY, INK, UI_BG, UI_TEXT } from '../utils/constants.js';
 
 // G38–G39, G42, G48, G74: the bottom-left dock per the chosen mockup — the
 // tower card (230px wide, 16px from the left and bottom edges, grown to fit
 // its text) and the Cancel button (88×44 at top-left (254, 480)). The card
 // tap toggles placement for the Basic Tower; the ghost
-// preview (G39) lives here too: the tower fill at 50% opacity with a valid
-// state (2px accent outline + ui-text check) or an invalid one (2px dashed
-// enemy outline + enemy cross) — never color alone (V3). While a placed
+// preview (G39) lives here too: the level-1 tower sprite at 50% alpha with a
+// valid state (2px accent outline + ui-text check) or an invalid one (2px
+// dashed enemy outline + enemy cross) — the outlines and symbols stay
+// code-drawn (they are symbols, not sprites), never color alone (V3). While a placed
 // tower is selected, the card is hidden and its dock surface is the upgrade
 // panel (G74, G42). While the currency is below the cost, the card's
 // contents dim to 50% and a padlock glyph shows at the card's center — the
@@ -68,13 +69,17 @@ export class TowerSelectionPanel {
   private readonly manager: GameStateManager;
   private readonly cardBox: { x: number; y: number; w: number; h: number };
   private readonly card: Phaser.GameObjects.Rectangle;
-  private readonly icon: Phaser.GameObjects.Rectangle;
+  private readonly icon: Phaser.GameObjects.Image;
   private readonly nameText: Phaser.GameObjects.Text;
   private readonly costText: Phaser.GameObjects.Text;
   private readonly descText: Phaser.GameObjects.Text;
   private readonly cancel: Phaser.GameObjects.Rectangle;
   private readonly cancelLabel: Phaser.GameObjects.Text;
   private readonly padlock: Phaser.GameObjects.Graphics;
+  // G39: the ghost's tower part — the level-1 sprite at 50% alpha; the
+  // validation outline and the check/cross stay code-drawn in the Graphics
+  // (symbols, not sprites).
+  private readonly ghostSprite: Phaser.GameObjects.Sprite;
   private readonly ghost: Phaser.GameObjects.Graphics;
   // G74: the upgrade panel — one container, hidden until a placed tower is
   // selected; every part re-derived from state on the events (Q5).
@@ -120,9 +125,11 @@ export class TowerSelectionPanel {
       .rectangle(x + w / 2, y + h / 2, w, h, hexColor(UI_BG))
       .setStrokeStyle(2, hexColor(INK))
       .setDepth(UI_DEPTH);
+    // G38: the 16×16 tower icon at 2× (32×32) — the ink outline is baked
+    // into the sprite, so no stroke here.
     this.icon = scene.add
-      .rectangle(x + 12 + 20, y + 10 + 20, 36, 36, hexColor(TOWER))
-      .setStrokeStyle(2, hexColor(INK))
+      .image(x + 12 + 20, y + 10 + 20, 'tower-icon')
+      .setScale(2)
       .setDepth(UI_DEPTH);
     this.nameText = this.text(
       x + 12 + 40 + 12,
@@ -203,8 +210,13 @@ export class TowerSelectionPanel {
       0.5,
     );
 
-    // G39: the ghost preview — one Graphics, redrawn on moveGhost, never
-    // interactive so it cannot block battlefield input.
+    // G39: the ghost preview — the level-1 tower sprite at 50% alpha, plus a
+    // Graphics for the validation outline and the check/cross; redrawn on
+    // moveGhost, never interactive so it cannot block battlefield input.
+    this.ghostSprite = scene.add
+      .sprite(0, 0, BASIC_TOWER.spriteKeys[0])
+      .setAlpha(0.5)
+      .setVisible(false);
     this.ghost = scene.add.graphics();
     this.ghost.setVisible(false);
 
@@ -390,12 +402,16 @@ export class TowerSelectionPanel {
     if (!this.ghostActive) return;
     this.drawGhost(x, y, valid);
     this.ghost.setVisible(true);
+    this.ghostSprite.setVisible(true);
   }
 
   private readonly onTypeSelected = (payload: TowerTypeSelectedPayload): void => {
     this.ghostActive = payload.type !== null;
     this.card.setStrokeStyle(2, hexColor(this.ghostActive ? ACCENT : INK));
-    if (!this.ghostActive) this.ghost.setVisible(false);
+    if (!this.ghostActive) {
+      this.ghost.setVisible(false);
+      this.ghostSprite.setVisible(false);
+    }
   };
 
   // G68, mockup: the cost chip on an unaffordable card tap — the same chip
@@ -558,9 +574,8 @@ export class TowerSelectionPanel {
     const g = this.ghost;
     const half = TOWER_SIZE / 2;
     g.clear();
-    // G39: the tower's visual at 50% opacity.
-    g.fillStyle(hexColor(TOWER), 0.5);
-    g.fillRect(x - half, y - half, TOWER_SIZE, TOWER_SIZE);
+    // G39: the level-1 tower sprite at 50% alpha.
+    this.ghostSprite.setPosition(x, y);
     if (valid) {
       g.lineStyle(2, hexColor(ACCENT));
       g.strokeRect(x - half, y - half, TOWER_SIZE, TOWER_SIZE);
