@@ -13,7 +13,9 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **A7.** One Phaser canvas fills its container in `index.html` (`#app`). The page never scrolls and never shows text selection during play. CSS owns the page level; Phaser owns everything inside the canvas.
 - **A8.** The game renders into a fixed design resolution of 960×540 (16:9), scaled to fit the container and letterboxed with the page background. `roundPixels` is on and pixel-art rendering settings apply (V4).
 - **A9.** The only runtime dependency is Phaser. Any other dependency needs a reason in the plan (see `docs/TECH_STACK.md`).
-- **A10.** The `systems/`, `entities/`, `data/` folders hold exactly the modules the battlefield, tower placement, and combat need (see the file tree). Empty abstractions are still not created for later phases.
+- **A10.** The `systems/`, `entities/`, `data/` folders hold exactly the modules the battlefield, tower placement, combat, and the asset catalog (A11) need (see the file tree). Empty abstractions are still not created for later phases.
+- **A11.** The asset catalog (`data/assets.ts`) is the single typed registry of everything the game loads from `public/assets/`: one entry per key with its file and its frame size, plus the animations built from those frames (the enemies' walk loops, the tower's attack feedback, the defeat effect — G82, G83, G53). `PreloadScene` loads the catalog's files and defines the Phaser animations from it (G2); the entity code references only catalog keys and animation ids, never file paths. An asset that is not in the catalog is not loaded; the catalog's consistency — unique keys, every animation's frame keys existing in the catalog, frame sizes matching V4 — is unit-tested (T1).
+- **A12.** Asset sourcing: the game's pixel-art assets are generated and polished with the PixelLab MCP per `docs/ART_BIBLE.md` (V9), exported into `public/assets/`, and registered in the catalog (A11). When PixelLab cannot produce an asset, the code-authored SVG workflow is the fallback — a documented decision, never a silent placeholder, and an asset is never claimed generated unless the operation actually succeeded. No external AI image services, no GPU image generation, no third-party sprite packs; nothing loads from outside the machine (Q3).
 
 ## File tree
 
@@ -27,7 +29,7 @@ src/
       game.config.ts          # Phaser config: scale (A8), pixel-art rendering (V4), background
     scenes/
       BootScene.ts            # G1
-      PreloadScene.ts         # G2
+      PreloadScene.ts         # G2, A11: loads the font and the catalog's files, defines the animations (G82, G83, G53)
       MainMenuScene.ts        # G3
       GameScene.ts            # G4, G6–G10: map rendering (path band, entrance/exit marks), the WaveManager, the place/cancel input flow (G41), the end-screen overlay (G65), the wave/economy/upgrade feedback (G68) and the new-enemy banner (G81), and HUD wiring
     data/
@@ -36,9 +38,10 @@ src/
       tower.ts                # Basic Tower config: id, name, cost, damage, range, attackSpeed, projectileSpeed, targetingMode, description (G36), the upgrade path — one entry per level above the base with its cost and the full stat values at that level (G69) — plus the pure effective-stats function (config, level) (G72)
       waves.ts                # the ordered wave definitions — eight waves across the four enemy types (G54, G55, G80): wave number, starting delay, enemy groups (type, count, spawn interval, delay, health/speed multipliers)
       balance.ts              # starting currency and starting lives (G62, G63)
+      assets.ts               # the asset catalog (A11): every file in public/assets/ — key, file, frame size — and the animation frames (G82, G83, G53)
     entities/
-      Enemy.ts                # G24–G28: per-type silhouette sprite + health bar (G78), path-movement update, defeated state (G52)
-      Tower.ts                # G37: placeholder square, the level pips (G75), selection state, the range circle; its configuration exposed at its current level (G72)
+      Enemy.ts                # G24–G28: per-type pixel-art sprite with its walk loop (G78, G82) + health bar, path-movement update, defeated state (G52)
+      Tower.ts                # G37: pixel-art sprite with its per-level variant (G84) and attack feedback (G83), the level pips (G75), selection state, the range circle; its configuration exposed at its current level (G72)
       Projectile.ts           # G51: the homing projectile sprite, impact check, cleanup on an invalid target (Phaser entity)
     systems/
       WaveManager.ts          # G29–G31, G54–G58, G81: the wave lifecycle, per-definition spawn timing (groups, intervals, delays), active-enemy collection, first-spawn tracking per enemy type, completion detection (no Phaser import: unit-testable)
@@ -64,6 +67,7 @@ tests/
     enemies.test.ts           # G25, G76, G77: the roster's per-type values (four types: health, speed, size, reward, escape damage, armor), the damage-dealt function — raw minus armor floored at zero, a blocked hit dealing none
     constants.test.ts
     color.test.ts
+    assets.test.ts            # A11: the catalog's consistency — unique keys, every animation's frame keys in the catalog, frame sizes match V4
     path.test.ts              # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
     wave-manager.test.ts      # G29–G31, G54–G58, G80, G81: the eight definitions' values and shape (wave 1 the former test wave, one introduction wave per new type, mixed waves after), per-group spawn timing (intervals, delays, start delay), no burst, no duplicate or premature start, completion only when resolved, the final wave → VICTORY, no start after a terminal state, first-spawn tracking — exactly one ENEMY_TYPE_FIRST_SPAWNED per type per run, none for the basic enemy
     placement.test.ts         # G36: Basic Tower config values; G40: validity per rule — valid terrain, off-field, path overlap, tower overlap, footprint boundaries, blocked area
@@ -80,8 +84,8 @@ tests/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/
   assets/
-    sprites/                  # generated assets land here (empty in the MVP, kept by .gitkeep)
-    ui/
+    sprites/                  # the pixel-art sprites (enemies, towers, combat effects), generated per the art bible (A12) and listed in the catalog (A11)
+    ui/                       # UI icons from the same pipeline (A12)
 docs/
   ART_BIBLE.md                # palette, pixel grid, outline and sprite conventions (V9)
 playwright.config.ts          # e2e runner config (manual run, T3)
@@ -92,7 +96,7 @@ scripts/
 
 ## How the parts fit
 
-`main.ts` imports the config and the four scene classes, creates the `GameStateManager`, stores it in the Phaser registry, and starts the game with scene order Boot → Preload → MainMenu → Game.
+`main.ts` imports the config and the four scene classes, creates the `GameStateManager`, stores it in the Phaser registry, and starts the game with scene order Boot → Preload (which loads the font and the asset catalog's files and defines the animations, G2, A11) → MainMenu → Game.
 
 Input flows one way: a pointer event hits a scene or the HUD, which calls an explicit `GameStateManager` method; the manager mutates state and emits its typed event; the HUD (and any later systems) subscribe to those events and update. Nothing reads another module's internals, and the HUD never mutates state directly (Q5).
 

@@ -19,8 +19,8 @@ The only colors the game uses. Defined here and mirrored in `src/game/utils/cons
 | `ground`        | `#4f7a58` | battlefield background                             |
 | `ground-shadow` | `#3f6649` | terrain cluster tone — the single shadow tone (V6) |
 | `path`          | `#c9a86a` | enemy path                                         |
-| `tower`         | `#6d8fb3` | placeholder tower                                  |
-| `enemy`         | `#c9553e` | placeholder enemy                                  |
+| `tower`         | `#6d8fb3` | tower sprites                                      |
+| `enemy`         | `#c9553e` | enemy sprites                                      |
 | `ui-bg`         | `#2b2f3a` | HUD panels, rotate prompt overlay                  |
 | `ui-text`       | `#e8e6df` | labels and values                                  |
 | `accent`        | `#e5b94f` | primary buttons (Play)                             |
@@ -52,12 +52,11 @@ Rules:
 | Basic enemies | 32×32          |
 | Towers        | 32×32 or 48×48 |
 
-The MVP placeholders follow these sizes: the enemy is a 32px-diameter circle, the
-tower a 48×48 square — different silhouettes on purpose (G9).
+The sprites follow these sizes: the enemy a 32×32 body, the tower a 48×48 footprint — different silhouettes on purpose (G9, G37, G78).
 
 ## Style principles
 
 - Strong silhouette first: a shape must be recognizable without its color.
 - Flat fills plus outline; shading is a step, never a gradient.
 - Every asset stays inside the palette above. A new color is a spec change, not an art decision.
-- No decorative animation in the MVP (V8): state changes are immediate.
+- No decorative animation (V8): state changes that are not gameplay feedback are immediate.
