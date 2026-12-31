@@ -1,5 +1,5 @@
 // One-off: screenshot the Design-stage mockup HTML files at 960x540.
-// Run: PLAYWRIGHT_BROWSERS_PATH=/tmp/opencode/mspw node scripts/mockup-shot.mjs <files...>
+// Run: PLAYWRIGHT_BROWSERS_PATH=/ms-playwright node scripts/mockup-shot.mjs <files...>
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 

@@ -1,0 +1,34 @@
+# pnpm
+/actions-and-utilities
+/animations
+/audio-and-sound
+/cameras
+/curves-and-paths
+/custom-rendering
+/data-manager
+/events-system
+/filters-and-postfx
+/game-object-components
+/game-setup-and-config
+/geometry-and-math
+/graphics-and-shapes
+/groups-and-containers
+/input-keyboard-mouse-touch
+/lighting
+/loading-assets
+/masks-and-stencils
+/particles
+/phaser4-core
+/physics-arcade
+/physics-matter
+/render-textures
+/scale-and-responsive
+/scenes
+/sprites-and-images
+/text-and-bitmaptext
+/tilemaps
+/time-and-timers
+/tweens
+/v4-new-features
+/world3d
+# pnpm end

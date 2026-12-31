@@ -19,8 +19,8 @@ The only colors the game uses. Defined here and mirrored in `src/game/utils/cons
 | `ground`        | `#4f7a58` | battlefield background                             |
 | `ground-shadow` | `#3f6649` | terrain cluster tone — the single shadow tone (V6) |
 | `path`          | `#c9a86a` | enemy path                                         |
-| `tower`         | `#6d8fb3` | placeholder tower                                  |
-| `enemy`         | `#c9553e` | placeholder enemy                                  |
+| `tower`         | `#6d8fb3` | tower sprites                                      |
+| `enemy`         | `#c9553e` | enemy sprites                                      |
 | `ui-bg`         | `#2b2f3a` | HUD panels, rotate prompt overlay                  |
 | `ui-text`       | `#e8e6df` | labels and values                                  |
 | `accent`        | `#e5b94f` | primary buttons (Play)                             |
@@ -52,12 +52,31 @@ Rules:
 | Basic enemies | 32×32          |
 | Towers        | 32×32 or 48×48 |
 
-The MVP placeholders follow these sizes: the enemy is a 32px-diameter circle, the
-tower a 48×48 square — different silhouettes on purpose (G9).
+The sprites follow these sizes: the enemy a 32×32 body, the tower a 48×48 footprint — different silhouettes on purpose (G9, G37, G78).
 
 ## Style principles
 
 - Strong silhouette first: a shape must be recognizable without its color.
 - Flat fills plus outline; shading is a step, never a gradient.
 - Every asset stays inside the palette above. A new color is a spec change, not an art decision.
-- No decorative animation in the MVP (V8): state changes are immediate.
+- No decorative animation (V8): state changes that are not gameplay feedback are immediate.
+
+## Generation record (polish-ui)
+
+The 21 catalog files (A11) were produced with the PixelLab MCP, spending 12 of the 40-generation budget. Owner's split: AI for the tower and one anchor enemy, workbench for everything else.
+
+| Asset                                                                 | Tool                          | Note                                                                                                                                              |
+| --------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tower/basic-level-1` (48×48)                                         | AI (object tool)              | the anchor tower — a turret on a base, rest pose points up                                                                                        |
+| `tower/basic-attack-0/1` (48×48)                                      | AI (animation tool)           | the fire/recoil one-shot (G83): the fire frame turns the turret right with a `ui-text` muzzle flash                                               |
+| `tower/basic-level-2/3` (48×48)                                       | workbench `grid`              | the level-1 grid re-authored exactly, plus the mockup antenna (2px `ink` mast, 6×4 `accent` tip) — added detail only (G84)                        |
+| `enemies/basic-walk-0/1` (32×32)                                      | AI (object + animation tools) | the anchor bug; the two-frame step (frames 0 and 2 of the tool's 4-frame cycle, G82)                                                              |
+| `enemies/runner-walk-0/1`, `brute-walk-0/1`, `swarm-walk-0/1` (32×32) | workbench `grid`              | drawn in the anchor's style so the four read as one family (G78)                                                                                  |
+| `projectile` (16×16), `ui/tower-icon` (16×16)                         | workbench `grid`              | exact spec pixels (V4)                                                                                                                            |
+| `terrain/tuft`, `terrain/pebble` (16×16)                              | workbench `grid`              | the chosen design's shapes, single `ground-shadow` tone (V6, V11)                                                                                 |
+| `effects/explosion-0/1/2` (32×32)                                     | workbench `grid`              | `enemy` + `ui-text` + `accent` (G53)                                                                                                              |
+| `effects/spark` (4×4)                                                 | code-authored PNG             | the documented A12 fallback: the generation tools target ≥16px art, and a one-color 4px square is a code-suitable graphic (V10's fallback clause) |
+
+All sprites face right by default; leftward motion is a horizontal flip in the entity, never a separate frame set (G82).
+
+**Palette enforcement.** Every file was inspected pixel by pixel against the palette above before registration. One AI frame drifted: `basic-attack-1` carried 11 off-palette anti-aliased muzzle-flash pixels, snapped to the nearest palette color before export (10 → `ui-text`, 1 → `path`). Everything else was already in palette.

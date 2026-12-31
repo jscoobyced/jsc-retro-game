@@ -34,6 +34,7 @@ describe('tower config (G36)', () => {
         { cost: 60, damage: 75, range: 175, attackSpeed: 1.2, projectileSpeed: 300 },
         { cost: 90, damage: 110, range: 200, attackSpeed: 1.5, projectileSpeed: 300 },
       ],
+      spriteKeys: ['basic-level-1', 'basic-level-2', 'basic-level-3'],
     });
   });
 

@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
 import type { Enemy } from './Enemy.js';
 import { hexColor } from '../utils/color.js';
-import { ACCENT, INK, UI_TEXT } from '../utils/constants.js';
+import { INK } from '../utils/constants.js';
 
 // G51: the homing projectile. A movement calculation, not a physics body —
 // the step is clamped to the remaining distance, so it can never tunnel a
 // target at any frame rate. It homes to the target's live position each
 // frame, impacts when the remaining distance is within one step (or the
 // target's radius), and destroys itself without damage when the target is
-// no longer alive (G51). Visual per mockup 2: an 8×8 ui-text square with two
-// 4×4 ink-50% trail squares 8 and 16 px behind it, and a 4×4 accent spark
-// drawn at the impact point before the damage is applied (G53).
+// no longer alive (G51). Visual per the chosen design: the 16×16 projectile
+// sprite (A11, V4) with two 4×4 ink-50% trail squares 16 and 24 px behind
+// it along the path of travel, and a 4×4 accent spark sprite drawn at the
+// impact point before the damage is applied (G53).
 export class Projectile {
   private destroyed = false;
   private x: number;
@@ -18,7 +19,7 @@ export class Projectile {
   private dx = 1; // travel direction, unit vector — the trails follow it
   private dy = 0;
 
-  private readonly body: Phaser.GameObjects.Rectangle;
+  private readonly body: Phaser.GameObjects.Image;
   private readonly trailNear: Phaser.GameObjects.Rectangle;
   private readonly trailFar: Phaser.GameObjects.Rectangle;
 
@@ -38,18 +39,18 @@ export class Projectile {
       this.dx = (p.x - x) / d;
       this.dy = (p.y - y) / d;
     }
-    this.body = scene.add.rectangle(x, y, 8, 8, hexColor(UI_TEXT));
+    this.body = scene.add.image(x, y, 'projectile');
     this.trailNear = scene.add.rectangle(
-      x - this.dx * 8,
-      y - this.dy * 8,
+      x - this.dx * 16,
+      y - this.dy * 16,
       4,
       4,
       hexColor(INK),
       0.5,
     );
     this.trailFar = scene.add.rectangle(
-      x - this.dx * 16,
-      y - this.dy * 16,
+      x - this.dx * 24,
+      y - this.dy * 24,
       4,
       4,
       hexColor(INK),
@@ -88,8 +89,8 @@ export class Projectile {
     this.dx = dx;
     this.dy = dy;
     this.body.setPosition(this.x, this.y);
-    this.trailNear.setPosition(this.x - dx * 8, this.y - dy * 8);
-    this.trailFar.setPosition(this.x - dx * 16, this.y - dy * 16);
+    this.trailNear.setPosition(this.x - dx * 16, this.y - dy * 16);
+    this.trailFar.setPosition(this.x - dx * 24, this.y - dy * 24);
   }
 
   get isDestroyed(): boolean {
@@ -104,10 +105,10 @@ export class Projectile {
     this.trailFar.destroy();
   }
 
-  // G53: the 4×4 accent spark at the impact point — drawn before the damage
-  // lands, and it outlives the projectile (the scene's clock owns it).
+  // G53: the 4×4 accent spark sprite at the impact point — drawn before the
+  // damage lands, and it outlives the projectile (the scene's clock owns it).
   private spark(x: number, y: number): void {
-    const s = this.scene.add.rectangle(x, y, 4, 4, hexColor(ACCENT));
+    const s = this.scene.add.image(x, y, 'spark');
     this.scene.time.delayedCall(150, () => s.destroy());
   }
 }

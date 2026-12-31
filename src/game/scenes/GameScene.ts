@@ -33,7 +33,6 @@ import {
   DESIGN_WIDTH,
   ENEMY,
   GROUND,
-  GROUND_SHADOW,
   INK,
   PAGE_BG,
   PATH,
@@ -64,32 +63,27 @@ const EXIT = { x: 920, y: 380 };
 const MARKER_DEPTH = 20;
 const END_SCREEN_DEPTH = 30;
 
-// G53, mockup 2: the defeat burst — five 4×4 squares in enemy and ui-text
-// tones, offsets from the death position.
-const DEFEAT_BURST: Array<{ dx: number; dy: number; color: string }> = [
-  { dx: -12, dy: -16, color: ENEMY },
-  { dx: 8, dy: -10, color: UI_TEXT },
-  { dx: -8, dy: 8, color: ENEMY },
-  { dx: 6, dy: 10, color: ENEMY },
-  { dx: -2, dy: -4, color: UI_TEXT },
+// G6, V11: the terrain texture of the chosen design — the 9 grass tufts and
+// 6 pebbles as the top-left coordinates of their 16×16 sprites (A11), in the
+// single shadow tone (V6); none of them touches the path band.
+const TUFT_POSITIONS: Array<{ x: number; y: number }> = [
+  { x: 34, y: 84 },
+  { x: 482, y: 60 },
+  { x: 906, y: 68 },
+  { x: 356, y: 188 },
+  { x: 610, y: 196 },
+  { x: 66, y: 300 },
+  { x: 706, y: 300 },
+  { x: 194, y: 444 },
+  { x: 722, y: 444 },
 ];
-
-// G6: the 13 terrain clusters from the chosen mockup — 16px pixel clusters in
-// the single shadow tone (V6); none of them touch the path band.
-const TERRAIN_CLUSTERS: Array<{ x: number; y: number; w: number }> = [
-  { x: 32, y: 88, w: 32 },
-  { x: 192, y: 80, w: 16 },
-  { x: 480, y: 64, w: 32 },
-  { x: 904, y: 72, w: 16 },
-  { x: 352, y: 192, w: 16 },
-  { x: 608, y: 200, w: 32 },
-  { x: 920, y: 240, w: 16 },
-  { x: 64, y: 304, w: 32 },
-  { x: 304, y: 312, w: 16 },
-  { x: 704, y: 304, w: 32 },
-  { x: 192, y: 448, w: 32 },
-  { x: 448, y: 456, w: 16 },
-  { x: 720, y: 448, w: 32 },
+const PEBBLE_POSITIONS: Array<{ x: number; y: number }> = [
+  { x: 150, y: 98 },
+  { x: 560, y: 72 },
+  { x: 860, y: 150 },
+  { x: 300, y: 330 },
+  { x: 520, y: 440 },
+  { x: 820, y: 300 },
 ];
 
 // G4, G6–G10: the battlefield. Map rendering only (A2): movement lives in the
@@ -180,13 +174,8 @@ export default class GameScene extends Phaser.Scene {
     }
     spawner.tick(delta);
     for (const fire of this.combat.tick(delta, this.towerViews(), spawner.activeEnemies)) {
-      // G53: the 6×6 accent muzzle flash at the tower's edge facing the target.
-      const target = fire.target.getPosition();
-      const d = Math.hypot(target.x - fire.x, target.y - fire.y) || 1;
-      this.muzzleFlash(
-        fire.x + ((target.x - fire.x) / d) * (TOWER_SIZE / 2),
-        fire.y + ((target.y - fire.y) / d) * (TOWER_SIZE / 2),
-      );
+      // G83: the firing tower plays its one-shot attack animation (fire/recoil).
+      this.towers.get(fire.id)?.playAttack();
       this.projectiles.push(
         new Projectile(this, fire.x, fire.y, fire.projectileSpeed, fire.target, () => {
           const blocked = this.combat.resolveImpact(fire, fire.target);
@@ -207,11 +196,11 @@ export default class GameScene extends Phaser.Scene {
       if (!projectile.isDestroyed) projectile.update(delta);
     }
     this.projectiles = this.projectiles.filter((p) => !p.isDestroyed);
-    // G52: the deferred step — count the defeats, burst them, remove them.
+    // G52: the deferred step — count the defeats, explode them, remove them.
     for (const enemy of this.combat.drainDefeated()) {
       const position = enemy.getPosition();
       spawner.enemyDefeated(enemy);
-      this.defeatBurst(position.x, position.y);
+      this.defeatExplosion(position.x, position.y);
       // G68: the bounty marker at the death position.
       this.chip(position.x, position.y, `+${enemy.getReward()}`, ACCENT);
       enemy.destroy();
@@ -364,20 +353,11 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  // G53, mockup 2: the 6×6 accent muzzle flash, brief and self-removing.
-  private readonly muzzleFlash = (x: number, y: number): void => {
-    const flash = this.add.rectangle(x, y, 6, 6, hexColor(ACCENT));
-    this.time.delayedCall(100, () => flash.destroy());
-  };
-
-  // G53, mockup 2: the five-square defeat burst at the death position.
-  private readonly defeatBurst = (x: number, y: number): void => {
-    const squares = DEFEAT_BURST.map((b) =>
-      this.add.rectangle(x + b.dx, y + b.dy, 4, 4, hexColor(b.color)),
-    );
-    this.time.delayedCall(300, () => {
-      for (const square of squares) square.destroy();
-    });
+  // G53: the one-shot defeat explosion (three catalog frames) at the death
+  // position, destroyed when the animation completes.
+  private readonly defeatExplosion = (x: number, y: number): void => {
+    const boom = this.add.sprite(x, y, 'explosion-0').play('explosion');
+    boom.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => boom.destroy());
   };
 
   // G68, mockup: the feedback chip — ui-bg plate, 2px ink border, 12px
@@ -522,11 +502,13 @@ export default class GameScene extends Phaser.Scene {
       hexColor(GROUND),
     );
 
-    // G6: the terrain clusters in the single shadow tone.
-    const terrain = this.add.graphics();
-    terrain.fillStyle(hexColor(GROUND_SHADOW));
-    for (const cluster of TERRAIN_CLUSTERS) {
-      terrain.fillRect(cluster.x, cluster.y, cluster.w, 16);
+    // G6, V11: the terrain texture — the 9 tufts and 6 pebbles of the chosen
+    // design at their coordinates, 16×16 sprites (A11).
+    for (const t of TUFT_POSITIONS) {
+      this.add.image(t.x + 8, t.y + 8, 'tuft');
+    }
+    for (const p of PEBBLE_POSITIONS) {
+      this.add.image(p.x + 8, p.y + 8, 'pebble');
     }
 
     // G7: the path band from the waypoint data (G22) — one fill, one 2px ink
