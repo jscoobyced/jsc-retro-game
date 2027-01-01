@@ -88,7 +88,7 @@ public/
     ui/                       # UI icons from the same pipeline (A12)
 docs/
   ART_BIBLE.md                # palette, pixel grid, outline and sprite conventions (V9)
-playwright.config.ts          # e2e runner config (manual run, T3)
+playwright.config.ts          # e2e runner config (T3)
 scripts/
   check.sh                    # everything `pnpm check` runs
   mockup-shot.mjs             # one-off: screenshots mockup HTML files at 960×540

@@ -25,21 +25,21 @@ exactly two Basic Towers. See `docs/STATUS.md` for the state of things and
 
 ## Commands
 
-| Command           | What                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`    | Install dependencies (once, and in each new worktree)                                                                      |
-| `pnpm dev`        | Dev server at http://localhost:5173                                                                                        |
-| `pnpm build`      | Production build into `dist/`                                                                                              |
-| `pnpm test`       | Unit tests only (Vitest, Node)                                                                                             |
-| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                                                          |
-| `pnpm check`      | Everything, before calling work finished                                                                                   |
-| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement + combat + waves + upgrades), manual — headless Chromium in this container |
-| `pnpm format`     | Fix formatting                                                                                                             |
+| Command           | What                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`    | Install dependencies (once, and in each new worktree)                                                            |
+| `pnpm dev`        | Dev server at http://localhost:5173                                                                              |
+| `pnpm build`      | Production build into `dist/`                                                                                    |
+| `pnpm test`       | Unit tests only (Vitest, Node)                                                                                   |
+| `pnpm check:fast` | Secrets, format, lint, types, unit tests — no e2e                                                                |
+| `pnpm check`      | Everything, before calling work finished                                                                         |
+| `pnpm test:e2e`   | Playwright e2e (smoke + battlefield + placement + combat + waves + upgrades) — also the e2e step of `pnpm check` |
+| `pnpm format`     | Fix formatting                                                                                                   |
 
-`pnpm test:e2e` starts the dev server itself (`playwright.config.ts`). A headless
-Chromium is available in this container at `/ms-playwright`, but its build is newer
-than the one the installed Playwright expects, so run it through the bridge
-documented in `docs/STATUS.md` (Harness).
+`pnpm test:e2e` starts the dev server itself (`playwright.config.ts`) and is the
+e2e step of `pnpm check` (full mode). A headless Chromium is available in this
+container at `/ms-playwright`; run it through the bridge documented in
+`docs/STATUS.md` (Harness) — `pnpm check` sets the bridge env var itself here.
 
 ## Project structure
 
@@ -64,10 +64,10 @@ src/
 tests/
   unit/                     # Vitest unit tests (Node, no DOM)
   unit/placement.test.ts    # the Basic Tower config + the placement validity rules
-  e2e/smoke.spec.ts         # Playwright smoke test (manual)
-  e2e/battlefield.spec.ts   # the wave runs end to end (manual)
-  e2e/placement.spec.ts     # enter, place, invalid tap, cancel (manual)
-  e2e/combat.spec.ts        # two towers defeat the whole wave (manual)
+  e2e/smoke.spec.ts         # Playwright smoke test
+  e2e/battlefield.spec.ts   # the wave runs end to end
+  e2e/placement.spec.ts     # enter, place, invalid tap, cancel
+  e2e/combat.spec.ts        # two towers defeat the whole wave
   helpers/phaser-node-shim.ts  # browser-global stubs so `import 'phaser'` works in Node
 public/
   assets/sprites/, assets/ui/  # generated assets land here (empty in the MVP)

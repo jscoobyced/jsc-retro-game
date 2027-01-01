@@ -34,7 +34,7 @@ A retro pixel-art tower defense game for the browser: mobile-first, landscape on
 - Campaign progression, save systems
 - Sound
 - A settings screen (the game over and victory screens exist, G65; there is no other menu)
-- E2E tests wired into `pnpm check` or CI (manual `pnpm test:e2e` only, per the mvp intent)
+- E2E tests in CI (`pnpm check` full mode runs them; `check:fast` and CI skip them, per the mvp intent)
 
 ## Terms
 
