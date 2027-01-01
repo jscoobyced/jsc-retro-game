@@ -294,6 +294,8 @@ Ensure tests do not leave active timers, listeners, or game instances behind.
 
 Use Playwright for real browser interaction.
 
+Playwright and the Chromium builds are preinstalled in this environment. Never install or download Playwright or a browser (no `playwright install`, no adding the package); use the installed version and the builds at `/ms-playwright` (`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`). If the browser can't be found or launched, don't install: check the installed Playwright version, the chromium revision it expects (the local `playwright-core`'s `browsers.json`), and `ls /ms-playwright` (both the `chromium-*` and the `chromium_headless_shell-*` builds). If that still fails, stop and report the details to the user.
+
 Test the application using the configured development or preview server.
 
 Important checks:
