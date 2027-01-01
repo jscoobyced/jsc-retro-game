@@ -559,12 +559,34 @@ describe('reset (G66)', () => {
     manager.selectTowerType('basic');
     manager.placeTower('basic', 512, 464);
     const statusEvents: GameEventMap[typeof STATUS_CHANGED][] = [];
+    const waveEvents: GameEventMap[typeof WAVE_CHANGED][] = [];
+    const waveStateEvents: GameEventMap[typeof WAVE_STATE_CHANGED][] = [];
+    const currencyEvents: GameEventMap[typeof CURRENCY_CHANGED][] = [];
+    const healthEvents: GameEventMap[typeof HEALTH_CHANGED][] = [];
     manager.on(STATUS_CHANGED, (payload) => statusEvents.push(payload));
+    manager.on(WAVE_CHANGED, (payload) => waveEvents.push(payload));
+    manager.on(WAVE_STATE_CHANGED, (payload) => waveStateEvents.push(payload));
+    manager.on(CURRENCY_CHANGED, (payload) => currencyEvents.push(payload));
+    manager.on(HEALTH_CHANGED, (payload) => healthEvents.push(payload));
 
     manager.reset();
 
     expect(manager.state).toEqual(INITIAL);
     expect(statusEvents).toEqual([{ status: 'MENU', paused: false }]);
+    // The restored fields are announced too, so listeners that track a
+    // field (the T3 seams) leave the finished run's values behind (G66).
+    expect(waveEvents).toEqual([{ wave: 1 }]);
+    expect(waveStateEvents).toEqual([
+      {
+        waveActive: false,
+        activeEnemies: 0,
+        enemiesToSpawn: 0,
+        escapedEnemies: 0,
+        defeatedEnemies: 0,
+      },
+    ]);
+    expect(currencyEvents).toEqual([{ currency: 100 }]);
+    expect(healthEvents).toEqual([{ health: 100 }]);
   });
 
   it('a fresh game after a reset starts cleanly (G66)', () => {

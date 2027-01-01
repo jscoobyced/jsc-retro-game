@@ -13,7 +13,7 @@ pnpm build        # production build into dist/
 pnpm check        # everything, before calling work finished
 pnpm check:fast   # without the slow tests, as you go
 pnpm test         # the unit tests only
-pnpm test:e2e     # the Playwright e2e tests (smoke + battlefield + placement + combat + waves + upgrades) — also in pnpm check (skipped by check:fast and CI); browser bridged from /ms-playwright — see the Harness note below
+pnpm test:e2e     # the Playwright e2e tests (smoke + battlefield + placement + combat + waves + upgrades + end-screen) — also in pnpm check (skipped by check:fast and CI); browser bridged from /ms-playwright — see the Harness note below
 ```
 
 Requires Node 26 and gitleaks (https://github.com/gitleaks/gitleaks). Install pnpm with `npm install -g pnpm` (the only npm use).
