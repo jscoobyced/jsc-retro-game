@@ -1,0 +1,109 @@
+# UI check: polish-ui-2
+
+## UI check of http://localhost:5173 (agent)
+
+The ui-check agent (session `ses_d30c957ccffeRbnL7B95XUGdPj`) ran against the live dev server and reported:
+
+> No browser-automation tool exists in this session — I searched the whole tool catalog (only pixellab, context7, automation, opencode; no navigate/screenshot/click/console tool, and no direct browser tool), so per my instructions I stop and report rather than pretend to check. What I did: read the spec (`spec.md`, `visual-design.md`, `game.md`), loaded the design-system skill, and confirmed via a plain HTTP GET that the dev server is up (HTTP 200, title "JSC Tower Defense"). I changed nothing and saved no screenshots.
+>
+> **Checked:** none — no browser-automation tool is available in this session (no browser tool in the direct toolset or in the Code Mode catalog: no navigate, screenshot, click, console, or evaluate). The dev server answers (HTTP 200 at http://localhost:5173/, title "JSC Tower Defense"), but no page was opened, no screenshot taken, no click made, and no console message or network request was read. Per the ui-check instructions the check must be done manually (docs/STATUS.md, Harness) or in a session with browser tools.
+>
+> **Broken:** None. **Off-brand:** None. **Nits:** None. **Looked right:** None — no screen was visually checked in this run. The only fact observed is that the dev server is running and serving the page. Nothing is claimed about the regenerated art (runner, brute, and swarm walks, tower levels 2 and 3, projectile, defeat-explosion frames, tufts and pebbles, dock tower icon) or about console and network behavior; those checks are unperformed, not passed.
+
+The agent changed nothing. The same gap as the `polish-ui` round: this container's agent sessions have no browser tool, so the checklist below was executed manually.
+
+## Manual substitute (parent session, Playwright + headless Chromium)
+
+Method: Playwright scripts (headless Chromium via the browser bridge documented in `docs/STATUS.md`, `hasTouch` contexts, 960×540 design coordinates scaled from the canvas bounding box, waiting only on the `#app` seam attributes, never on the network or page load). Scripts: `/tmp/opencode/break.mjs` (run 4, the outside-input probes), `/tmp/opencode/back-probe.mjs`, `/tmp/opencode/refresh-probe.mjs`, `/tmp/opencode/family.mjs` (the waves 1–4 family read), `/tmp/opencode/burst.mjs` (defeat frames). **Zero page errors and zero error-level console messages in every section; nothing loaded from outside the machine.**
+
+### Looked right (screens and states)
+
+- **Main menu** at 960×540, 844×390, 320×180 and 1000×800 (`polish2-menu-960/844/1000`, `polish2-menu-320`): pixel font, title and Play button centered; FIT letterbox correct at every viewport (dark bars, no distortion).
+- **Idle battlefield** (`polish2-battlefield-idle-960`, `polish2-two-towers-960`): HUD bar, meander path with entrance notch and exit base, new tuft/pebble terrain sparse off the path, dock card with the new 2× tower icon (`polish2-dock-closeup-960`).
+- **Placement** (`polish2-placement-preview-960`, `polish2-tower-level1-960`): the ghost preview and the placed level-1 tower with its pip row (1/3).
+- **Tower levels side by side** (`polish2-tower-level1-960`, `polish2-tower-level2-960`, `polish2-tower-l3-selected`): L1 the plain turret, L2 plus one antenna, L3 plus two — same silhouette, each visibly distinct; pips 1/3, 2/3, 3/3; the L3 panel reads Now DMG 110 / RNG 200 / SPD 1.5, Next "—" and the **Max** button state (G74, G75, G84).
+- **Combat, wave by wave, with the swapped art** (`polish2-wave1-enemies-960`, `polish2-wave1-combat-960`, `polish2-wave2-runners-960`, `polish2-wave3-brute-960`, `polish2-mockup-chosen-960`): the four enemy types in stride — the round basic bug, the streamlined runner dart (flipped left on the left-facing band, G82), the chunky brute with its blue armor plate facing travel (G79), the swarm cluster with its "+4" bounty (`polish2-w4-swarm-1/2`); the projectile as a white dot with its two-step ink trail in flight; the tower's recoil frame with muzzle flash; health bars over every walking enemy; bounty chips "+10"/"+4" and the **"Blocked" chip** on a brute's zero-damage hit (G79's blocked-hit marker, `polish2-mockup-chosen-960`).
+- **Wave 4, the new swarm art live in the browser** (`polish2-w4-banner` — wave 4's basic group with a bounty chip; the swarm banner's 2-second window was missed by the shot timing, see Unreached), `polish2-w4-swarm-0/1/2`: the swarm cluster walks the top band leftward, defeated with "+4" chips; L3 tower firing mid-wave.
+- **Pause** (`polish2-paused-960`): the battlefield frozen mid-wave with the pause button toggled (no overlay, per G14), a basic bug on the path, the selected tower's pips and the dock card.
+- **Game over** (`polish2-gameover-960`): the `page-bg` dim over the battlefield, the bordered `ui-bg` panel, "Game Over" in the enemy tone, the integer summary (Wave 3/8, 15 defeated, 7 escaped) and the primary Menu button (G5, G65, G66). The selected tower's range circle and the padlocked upgrade panel sit frozen behind it.
+- **Rotate prompt** (`polish2-rotate-375`): 375×812 portrait — the `ui-bg` overlay covers the viewport exactly, "Please rotate your device" in the pixel font, centered (G21).
+- **Phone viewports** (`polish2-battlefield-844`, `polish2-menu-844`): FIT letterbox with side bars, everything scaled and readable, taps land on the right targets.
+
+### Part by part, against the chosen mockup
+
+`docs/mockups/polish-battlefield-2/chosen-design.html`, side by side at 960 (`polish2-mockup-chosen-960` vs the mockup render): the enemies keep the designed silhouettes with the second-pass character — round bug with eyes, streamlined dart, armored beetle with the plate facing travel, cluster of tiny bugs (G78, G79); the tower is the turret-on-base with the per-level antennas (L1/L2 in the mockup, L3 per the family rule, G84); the projectile is the 16×16 dot with its short trail (G51); the terrain reads as tufts and pebbles off the path in the single `ground-shadow` tone (V6, V11); the dock shows the 2× tower icon (G38); the ghost is the level-1 sprite at 50% alpha. Every surface keeps the V2 palette, the 2px ink borders and the pixel font; the HUD, dock, padlock card, range circle and panel are unchanged from the previously verified mockups. No diff found.
+
+### Outside-input probes (run 4, `break.mjs`)
+
+Each probe in a fresh context (a dropped `touchEnd` under load can wedge input in headless). Result:
+
+| Probe                                             | Result                                                                                                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Double-tap the tower card                         | Placement toggles off on the second tap; nothing placed, currency untouched (expected toggle, not a double buy)                                     |
+| Tap the path while placing                        | Rejected — no tower, mode stays active, currency untouched                                                                                          |
+| Tap valid terrain                                 | Exactly one tower placed at level 1, currency deducted once                                                                                         |
+| Tap Start Wave mid-wave                           | No double start; the wave runs to completion once                                                                                                   |
+| Pause / resume                                    | Seam flips PAUSED → PLAYING; the field freezes and resumes                                                                                          |
+| Refresh mid-wave (`page.reload` and `page.goto`)  | Both land on a fresh `MENU` at 100 lives / full currency; the game is playable after (the earlier crash was a probe timing race, not an app defect) |
+| Taps in the letterbox bars and corners at 844×390 | Ignored — no placement, no state change                                                                                                             |
+| A wave-start tap at scaled 844×390 coordinates    | Starts the wave (the bounding-box scaling is correct)                                                                                               |
+| Rotate prompt at 320×180 and 1000×800 (landscape) | Hidden; the game plays at both                                                                                                                      |
+| Rotate prompt at 375×812 (portrait)               | Covers the viewport exactly; play is blocked until rotation                                                                                         |
+| Back button (`history.back()`)                    | Lands on `about:blank` — **a headless artifact, not an app defect** (below)                                                                         |
+
+**The back-button verdict.** `back-probe.mjs`: after one `goto`, `history.length === 2` — this container's headless Chromium starts the page with a phantom first history entry, so `back()`/`goBack()` reach the phantom `about:blank`. `forward()` restores the game URL with `#app` intact and the game state untouched. In a real browser the stack is a single entry and back is a no-op.
+
+### The family read (success criterion 2) and the economy finding
+
+`family.mjs`, take 2: two towers (the combat-spec cells), waves 1–4. Wave 1: 5 defeated, 0 escaped (currency 50). Wave 2: 13 defeated total (currency 114). A → L2 (54). Wave 3: A → **L3** the moment bounties reach 90 (9.6 s in), 21 defeated total, **2 brutes escaped, 50 lives** — the L3's 60-net damage and 200 range hold the 600-HP brutes that L2 cannot hurt past 25 net. Wave 4: the swarm walks with its **new** art and is defeated without loss (50 lives held). Zero errors.
+
+What this fixes from the earlier single-tower run: that run ended at wave 3 with 0 lives (brutes outrun affordable L1/L2 defenses — L1 fully blocked by armor 50, L2 deals 25 net, L3 kills but costs 90), so the wave-4 swarm and the L3 sprite were only verifiable from the asset files. With the L3 upgrade the swarm art and the L3 tower art are now **captured live in the browser** (`polish2-w4-swarm-*`, `polish2-tower-l3-selected`). All four enemy types read as one insect family in the real browser: round bug, dart, armored beetle, cluster — same ink outlines, same shading steps, same anchor.
+
+The 3-frame defeat burst (G53) is a 120 fps one-shot — 25 ms total — below headless screenshot granularity; the burst frames are verified at the asset level (32×32, in palette, `crop-explosion-frames-4x`) and the code plays it exactly once per defeat at the death point (`GameScene.ts` L356), with the defeats themselves visible in game (the bounty chip, the enemy gone). Same standard as the `polish-ui` round.
+
+### Spec ids this change touches → the test that proves each
+
+| Id       | Requirement                                  | Automated proof                                                                                               | This run's manual proof                                                                                                                          |
+| -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A4       | Design constants, palette tokens             | `constants.test.ts`, `color.test.ts`                                                                          | every surface in the V2 palette in all shots                                                                                                     |
+| A11      | Asset catalog                                | `assets.test.ts` — all 21 files, IHDR dimensions against the declarations (the 15 swapped files are the gate) | catalog boots in every run (PreloadScene)                                                                                                        |
+| A12      | Palette enforcement / production record      | none (a process rule)                                                                                         | per-pixel 4×/8× inspection of all 15 swapped frames (`crop-*`), the round-2 record in `docs/ART_BIBLE.md`                                        |
+| T1, T3   | Test rules                                   | the suites themselves                                                                                         | `pnpm check` green: unit 155/155, e2e 6/6 — the e2e is now inside full `pnpm check` (T3's new wording)                                           |
+| V2, V4   | Palette / sizes                              | `constants.test.ts`, `color.test.ts`, `assets.test.ts`                                                        | all shots; asset crops                                                                                                                           |
+| V6, V11  | Terrain sparse, single tone, tuft/pebble art | none (visual)                                                                                                 | `polish2-battlefield-idle-960`, all battlefield shots; `crop-terrain-8x`                                                                         |
+| V10      | Art-bible record                             | none (docs)                                                                                                   | `docs/ART_BIBLE.md` round-2 section (criterion 5)                                                                                                |
+| G2, G3   | Menu loads; Play reaches the game            | `smoke.spec.ts`                                                                                               | menu at 4 viewports; Play → game in every script                                                                                                 |
+| G6       | Battlefield layout                           | e2e (canvas + scene seams)                                                                                    | the four viewport shots, letterbox math verified                                                                                                 |
+| G32      | "Start Wave" / "Next Wave" label             | none (visual; the e2e taps the same coordinates)                                                              | `polish2-wave1-combat-960` "Start Wave" during wave 1; `polish2-wave3-brute-960` "Next Wave" after a completion                                  |
+| G38      | Dock tower icon                              | `placement.spec.ts` (the card tap)                                                                            | `polish2-dock-closeup-960`, the card in every dock shot                                                                                          |
+| G51      | Projectile                                   | none (visual)                                                                                                 | in flight in `polish2-wave1-combat-960` and the wave shots                                                                                       |
+| G53      | Defeat burst                                 | none (visual; the frames are in the catalog test)                                                             | asset-level (above) + defeats visible in game                                                                                                    |
+| G65, G66 | End-screen overlay; Menu returns             | `game-state.test.ts` (the `reset` half)                                                                       | `polish2-gameover-960` — dim, panel, tone, summary, frozen battlefield behind                                                                    |
+| G67      | HUD wave readout                             | none (visual)                                                                                                 | every shot: "Wave n/8", progress bar, "N left" / "Ready", "Lives"                                                                                |
+| G68      | Feedback markers                             | none (visual)                                                                                                 | bounty "+10"/"+4", cost and upgrade chips (round 1, unchanged), "Blocked" chip, wave-cleared banner (round 1, unchanged)                         |
+| G74      | Upgrade panel, three button states           | `upgrade-panel.test.ts` (the derivation)                                                                      | affordable (`polish2-mockup-chosen-960`, Cost 90), locked (round 1; the panel in `polish2-wave2-runners-960`), Max (`polish2-tower-l3-selected`) |
+| G75      | Level pips                                   | none (visual)                                                                                                 | 1/3, 2/3, 3/3 across `polish2-tower-level1/2`, `polish2-tower-l3-selected`                                                                       |
+| G78      | The four enemy silhouettes                   | none (visual)                                                                                                 | all four walking in game, `crop-*` at 4×                                                                                                         |
+| G79      | Armor plate; blocked-hit marker              | none (visual)                                                                                                 | the plate facing travel (`polish2-wave3-brute-960`), the "Blocked" chip (`polish2-mockup-chosen-960`)                                            |
+| G81      | New-enemy banner                             | `wave-manager.test.ts` (the once-per-type emission)                                                           | appearance verified in the `polish-ui` round (unchanged code); this run's swarm-banner frame was missed (below)                                  |
+| G82      | Walk loop; direction flip                    | none (visual; frames in the catalog test)                                                                     | leftward flip on the left-facing band: runner (`polish2-wave2-runners-960`), brute (`polish2-wave3-brute-960`), swarm (`polish2-w4-swarm-1`)     |
+| G83      | Tower attack feedback                        | none (visual; frames in the catalog test)                                                                     | recoil + muzzle flash (`polish2-wave1-combat-960`, `polish2-w4-swarm-2`)                                                                         |
+| G84      | Per-level tower sprite                       | none (visual; levels in the upgrade tests)                                                                    | L1/L2/L3 side by side, each distinct, `crop-tower-*` at 4×                                                                                       |
+
+No spec-listed test is missing: the thirteen unit files and six e2e specs named in `docs/specs/testing.md` all exist, and every id this change touches has an automated or a manual proof above.
+
+### Success criteria, walked
+
+1. **`pnpm check` passes.** Yes — full run: unit 155/155, e2e 6/6, `ALL CHECKS PASSED` (this change also put the e2e into full `pnpm check`).
+2. **Runner, brute and swarm walks AI-generated, silhouettes kept, four types one family in a real browser.** Yes — the `family.mjs` waves 1–4 run: all four types walked together in headless Chromium with the swapped art, anchored to the AI basic bug.
+3. **Tower levels 2 and 3 AI-generated, same silhouette, added detail only, visibly distinct.** Yes — `polish2-tower-level1/2`, `polish2-tower-l3-selected` (L3 now in game, not just from the asset file); `crop-tower-*` at 4×.
+4. **Explosion frames, projectile, tower icon regenerated, in palette at documented sizes.** Yes — the IHDR assertion in `assets.test.ts` against the swapped files; per-pixel palette inspection (`crop-explosion-frames-4x`, `crop-projectile-8x`, `crop-towericon-8x`); the projectile and the icon visible in game.
+5. **Art-bible record.** Yes — the round-2 section lists the tools per asset, generation counts, the actual spend and every fallback/snap decision (`effects/spark` stays code-authored, the documented A12 fallback).
+6. **End to end in a real browser, every action tried, each screen looked at, no console errors.** Yes — menu, placement (valid, path-rejected, cancel, unaffordable, double-tap), waves 1–4, pause/resume, the upgrade flow to Max, game over, refresh, rotate prompt, four viewports, the outside-input probes above. Zero page errors and zero error-level console messages across every script.
+
+### Unreached
+
+- The "New enemy: Swarm" banner frame in this run (its 2-second window was missed by the shot timing; the emission is unit-tested, the appearance verified in the `polish-ui` round against unchanged code).
+- A single frame of the 25 ms defeat burst in game (below screenshot granularity; asset- and code-level proof above).
+- The victory end screen: waves 5–8 are out of reach for affordable defenses (the economy finding), so only the game-over overlay was exercised — the `reset` half is unit-tested.
+- Mouse (non-touch) input: verified in the `polish-ui` round; unchanged code.

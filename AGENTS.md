@@ -10,9 +10,9 @@ Base branch: `main`. Changes merge into it, and reviews compare against it.
 pnpm install      # once, and in each new worktree
 pnpm dev          # run on this computer (http://localhost:5173)
 pnpm check        # everything, before calling work finished
-pnpm check:fast   # same today: the e2e tests are manual-only (pnpm test:e2e)
+pnpm check:fast   # everything except the e2e (this is what CI runs)
 pnpm test         # the unit tests only
-pnpm test:e2e     # the Playwright e2e (smoke, battlefield, placement, combat, waves, upgrades), manual — bridge in docs/STATUS.md
+pnpm test:e2e     # the Playwright e2e (smoke, battlefield, placement, combat, waves, upgrades) — also in pnpm check; bridge in docs/STATUS.md
 pnpm format       # fix the formatting
 ```
 
@@ -49,7 +49,7 @@ The working tree holds the owner's uncommitted work. Git can't give it back.
 
 Run `pnpm check` from the project root before calling any work finished, and fix failures until it passes. Fix the code, not the rules: no disable comments, ignores, exclusions or loosened settings. If a rule doesn't suit this project, ask first.
 
-It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor). The end-to-end tests (smoke, battlefield, placement, combat, waves, upgrades) are manual-only — `pnpm test:e2e`, browser bridged per the Harness note in `docs/STATUS.md` — and never run in `pnpm check` or CI, so a green CI run doesn't replace running `pnpm check` yourself.
+It runs the prettier format check, eslint (typescript-eslint recommended, complexity ≤ 15), `tsc --noEmit`, the gitleaks secrets scan, then `pnpm test` (unit tests, 80% coverage floor), and then the end-to-end tests (smoke, battlefield, placement, combat, waves, upgrades) via `pnpm test:e2e`, browser bridged per the Harness note in `docs/STATUS.md`. `pnpm check:fast` — and therefore CI — skips the e2e, so a green CI run doesn't replace running `pnpm check` yourself.
 
 **Browser version drift:** the e2e browser's build numbers live in the docs, not in the scripts or the config — the Harness note in `docs/STATUS.md` documents the installed Playwright's version and the browser build it expects, and the build `/ms-playwright` actually holds. Before the first e2e run in a session, compare `ls /ms-playwright` with the note: if the build in `/ms-playwright` no longer matches the documented one, update the note (and every other doc that carries the build numbers) to the new build, re-derive the bridge command, and only then run the e2e per the note. Never hardcode a build into a script to work around a mismatch.
 

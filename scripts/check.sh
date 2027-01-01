@@ -22,7 +22,7 @@ pnpm test
 
 if [ "${1:-}" != "--fast" ]; then
   step "end-to-end tests"
-  echo "manual-only: pnpm test:e2e (browser bridged per docs/STATUS.md, Harness) — never run in check or CI"
+  PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/ms-playwright}" pnpm test:e2e
 fi
 
 printf '\nALL CHECKS PASSED\n'
