@@ -39,7 +39,7 @@ src/
       tower.ts                # Basic Tower config: id, name, cost, damage, range, attackSpeed, projectileSpeed, targetingMode, description (G36), the upgrade path — one entry per level above the base with its cost and the full stat values at that level (G69) — plus the pure effective-stats function (config, level) (G72)
       waves.ts                # the ordered wave definitions — eight waves across the four enemy types (G54, G55, G80): wave number, starting delay, enemy groups (type, count, spawn interval, delay, health/speed multipliers)
       balance.ts              # starting currency and starting lives (G62, G63)
-      assets.ts               # the asset catalog (A11): every file in public/assets/ — key, file, frame size — and the animation frames (G82, G83, G53)
+      assets.ts               # the asset catalog (A11): every file in public/assets/ — key, file, frame size — the audio entries (G85): key, file, volume — and the animation frames (G82, G83, G53)
     entities/
       Enemy.ts                # G24–G28: per-type pixel-art sprite with its walk loop (G78, G82) + health bar, path-movement update, defeated state (G52)
       Tower.ts                # G37: pixel-art sprite with its per-level variant (G84) and attack feedback (G83), the level pips (G75), selection state, the range circle; its configuration exposed at its current level (G72)

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ANIMATIONS, ASSETS } from '../../src/game/data/assets.js';
+import { ANIMATIONS, ASSETS, AUDIO } from '../../src/game/data/assets.js';
 
 // A11, T1: the catalog's consistency — pure data plus each file's PNG header
 // (IHDR), no Phaser, no DOM. A missing or mis-sized asset file fails here.
@@ -50,6 +50,62 @@ const EXPECTED_SIZES: Record<string, [number, number]> = {
   pebble: [16, 16],
   'tower-icon': [16, 16],
 };
+
+// The real format of a catalog sound, read from the WAV's fmt chunk:
+// G85 — mono, 44.1 kHz, 16-bit PCM.
+const wavFormat = (file: string): { channels: number; rate: number; bits: number } => {
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(PUBLIC_DIR + file);
+  } catch {
+    throw new Error(`audio file is missing from public: ${file}`);
+  }
+  if (
+    bytes.length < 44 ||
+    bytes.subarray(0, 4).toString('ascii') !== 'RIFF' ||
+    bytes.subarray(8, 12).toString('ascii') !== 'WAVE'
+  ) {
+    throw new Error(`audio file is not a RIFF/WAVE file: ${file}`);
+  }
+  let i = 12;
+  while (i + 8 <= bytes.length) {
+    const id = bytes.subarray(i, i + 4).toString('ascii');
+    const size = bytes.readUInt32LE(i + 4);
+    if (id === 'fmt ') {
+      return {
+        channels: bytes.readUInt16LE(i + 10),
+        rate: bytes.readUInt32LE(i + 12),
+        bits: bytes.readUInt16LE(i + 22),
+      };
+    }
+    i += 8 + size;
+  }
+  throw new Error(`audio file has no fmt chunk: ${file}`);
+};
+
+describe('the audio catalog (G85, A11, A13)', () => {
+  it('has unique keys, one file each under public/assets/audio/', () => {
+    const keys = Object.keys(AUDIO);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const [key, sound] of Object.entries(AUDIO)) {
+      expect(sound.file, key).toMatch(/^assets\/audio\/[a-z-]+\.wav$/);
+    }
+    expect(new Set(Object.values(AUDIO).map((sound) => sound.file)).size).toBe(keys.length);
+  });
+
+  it('every file exists and its real WAV header is mono, 44.1 kHz, 16-bit PCM', () => {
+    for (const [key, sound] of Object.entries(AUDIO)) {
+      expect(wavFormat(sound.file), key).toEqual({ channels: 1, rate: 44100, bits: 16 });
+    }
+  });
+
+  it('every volume is in (0, 1]', () => {
+    for (const [key, sound] of Object.entries(AUDIO)) {
+      expect(sound.volume, key).toBeGreaterThan(0);
+      expect(sound.volume, key).toBeLessThanOrEqual(1);
+    }
+  });
+});
 
 describe('the asset catalog (A11)', () => {
   it('has unique keys, one per file in public/assets/', () => {

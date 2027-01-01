@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { AUDIO } from '../data/assets.js';
 import { GameStateManager } from '../managers/GameStateManager.js';
 import { hexColor } from '../utils/color.js';
 import { ACCENT, DESIGN_HEIGHT, DESIGN_WIDTH, INK, UI_TEXT } from '../utils/constants.js';
@@ -50,6 +51,9 @@ export default class MainMenuScene extends Phaser.Scene {
       this.press(button, label, false);
       if (pointer === this.pressedPointer) {
         this.pressedPointer = null;
+        // G87: the first sound of the run — this tap is the first player
+        // interaction, where the browser unlocks audio.
+        this.sound.play('game-start', { volume: AUDIO['game-start'].volume });
         (this.registry.get('gameState') as GameStateManager).start();
         this.scene.start('GameScene');
       }

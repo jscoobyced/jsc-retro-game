@@ -6,7 +6,7 @@ This plan turns `intent.md` and the spec already updated on this branch into bui
 
 **New dependencies:** none. The oscilla MCP is the generation tool for the committed WAVs, not a package — no `package.json` change.
 
-**Things the build adds that the spec doesn't say yet:** none — the spec was already updated on this branch (Design: G85–G88, the audio entries in A11, A13, T1, the file tree). The build adds anything else it finds.
+**Things the build adds that the spec doesn't say yet:** none — the spec was already updated on this branch (Design: G85–G88, the audio entries in A11, A13, T1, the file tree). The build adds anything else it finds. _Found: two doc lines the Design pass left behind the final code — the `assets.test.ts` row in `docs/specs/testing.md` and the `assets.ts` tree comment in `docs/specs/architecture.md`, both missing the audio entries — updated in this change (no code or test beyond the plan's scope)._
 
 ## Files that change
 
