@@ -80,6 +80,7 @@ tests/
     combat.spec.ts            # T3: two towers placed, Start Wave, all enemies defeated (defeated seam 5, escaped 0), wave completes
     waves.spec.ts             # T3: start wave 1, enemies move, a defeat raises the currency seam (the bounty), an escape lowers the lives seam, the wave completes and wave 2 becomes available
     upgrades.spec.ts          # T3: place a tower, start wave 1, a defeat raises the currency seam, select the tower and tap Upgrade — the currency seam falls by the upgrade cost and the tower-levels seam rises — the upgraded tower still defeats enemies, and the flow continues into the next wave on a mobile viewport
+    end-screen.spec.ts        # T3: no towers, waves 1–2 run to GAME_OVER; Menu pressed and held until the main menu is active, then released — the game stays on the main menu in the initial state — and a fresh Play tap starts a new game
   helpers/
     phaser-node-shim.ts       # browser-global stubs so `import 'phaser'` completes in Node (T1)
 public/

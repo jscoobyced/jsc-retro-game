@@ -37,9 +37,12 @@ exactly two Basic Towers. See `docs/STATUS.md` for the state of things and
 | `pnpm format`     | Fix formatting                                                                                                   |
 
 `pnpm test:e2e` starts the dev server itself (`playwright.config.ts`) and is the
-e2e step of `pnpm check` (full mode). A headless Chromium is available in this
-container at `/ms-playwright`; run it through the bridge documented in
-`docs/STATUS.md` (Harness) — `pnpm check` sets the bridge env var itself here.
+e2e step of `pnpm check` (full mode). Playwright and the headless Chromium
+builds are preinstalled in this container at `/ms-playwright` — never install
+them; run the tests through the bridge documented in `docs/STATUS.md` (Harness)
+— `pnpm check` sets the bridge env var itself here. If a browser can't be
+found, don't install: compare the installed Playwright version with the builds
+in `/ms-playwright`, and report if that doesn't resolve it.
 
 ## Project structure
 

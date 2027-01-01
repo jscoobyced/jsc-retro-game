@@ -10,6 +10,11 @@ export default class MainMenuScene extends Phaser.Scene {
 
   private static readonly BUTTON_Y = DESIGN_HEIGHT / 2 + 60;
 
+  // G66: the pointer that pressed Play down. Only its release starts the
+  // game, so the release of the tap that pressed the end screen's Menu
+  // (whose pointerdown happened before Play existed) can never fire Play.
+  private pressedPointer: Phaser.Input.Pointer | null = null;
+
   constructor() {
     super('MainMenuScene');
   }
@@ -37,13 +42,22 @@ export default class MainMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     button.setInteractive({ useHandCursor: true });
-    button.on('pointerdown', () => this.press(button, label, true));
-    button.on('pointerup', () => {
-      this.press(button, label, false);
-      (this.registry.get('gameState') as GameStateManager).start();
-      this.scene.start('GameScene');
+    button.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.pressedPointer = pointer;
+      this.press(button, label, true);
     });
-    button.on('pointerupoutside', () => this.press(button, label, false));
+    button.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      this.press(button, label, false);
+      if (pointer === this.pressedPointer) {
+        this.pressedPointer = null;
+        (this.registry.get('gameState') as GameStateManager).start();
+        this.scene.start('GameScene');
+      }
+    });
+    button.on('pointerupoutside', () => {
+      this.pressedPointer = null;
+      this.press(button, label, false);
+    });
   }
 
   // V2: pressed = darker fill plus a 2px down-shift.

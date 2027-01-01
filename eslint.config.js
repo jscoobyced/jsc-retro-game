@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'node_modules', '.screenshots'],
+    ignores: ['dist', 'coverage', 'node_modules', '.screenshots', 'opencode'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

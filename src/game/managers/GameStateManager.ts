@@ -156,6 +156,14 @@ export class GameStateManager {
       status: this.currentState.status,
       paused: this.currentState.paused,
     });
+    // The restored values are changes too: announce each so listeners that
+    // track a field (the T3 seam projections in main.ts update on every
+    // change) leave the finished run's wave, wave-state, currency and lives
+    // behind instead of projecting them after a reset (G66, G12).
+    this.events.emit(WAVE_CHANGED, { wave: this.currentState.wave });
+    this.events.emit(WAVE_STATE_CHANGED, this.waveState());
+    this.events.emit(CURRENCY_CHANGED, { currency: this.currentState.currency });
+    this.events.emit(HEALTH_CHANGED, { health: this.currentState.playerHealth });
   }
 
   // Starts the current wave (G33): a no-op while one is active or the game is
