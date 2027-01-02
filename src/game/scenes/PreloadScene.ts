@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ANIMATIONS, ASSETS } from '../data/assets.js';
+import { ANIMATIONS, ASSETS, AUDIO } from '../data/assets.js';
 
 // G2, A11: owns the asset-loading pipeline and transitions to MainMenuScene.
 // The asset catalog's files (A11) load in preload(); the animations (G82,
@@ -18,6 +18,11 @@ export default class PreloadScene extends Phaser.Scene {
   preload(): void {
     for (const [key, asset] of Object.entries(ASSETS)) {
       this.load.image(key, asset.file);
+    }
+    // G85, A13: the audio catalog loads with the rest — nothing plays yet
+    // (G87), the first cue is the game-start sound on the Play tap.
+    for (const [key, sound] of Object.entries(AUDIO)) {
+      this.load.audio(key, sound.file);
     }
   }
 

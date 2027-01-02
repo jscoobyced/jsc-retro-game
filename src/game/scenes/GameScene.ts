@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { AUDIO } from '../data/assets.js';
 import { ENEMY_TYPES } from '../data/enemy.js';
 import { BLOCKED_AREAS, PATH_POINTS } from '../data/path.js';
 import { TOWER_TYPES } from '../data/tower.js';
@@ -11,6 +12,7 @@ import {
   TOWER_TYPE_SELECTED,
   TOWER_UPGRADED,
   WAVE_COMPLETED,
+  WAVE_STARTED,
   type EnemyTypeFirstSpawnedPayload,
   type TowerPlacedPayload,
   type TowerSelectedPayload,
@@ -106,6 +108,9 @@ export default class GameScene extends Phaser.Scene {
   // G65: the end-screen overlay while the game is terminal — null otherwise;
   // the pointer handlers return while it is up.
   private endScreen: Phaser.GameObjects.Container | null = null;
+  // G88: the single shared walking loop (G86) — null while the path is empty,
+  // paused, or the game is terminal.
+  private walkingSound: Phaser.Sound.BaseSound | null = null;
 
   constructor() {
     super('GameScene');
@@ -129,6 +134,8 @@ export default class GameScene extends Phaser.Scene {
       const enemy = new Enemy(this, this.nextEnemyId++, PATH_POINTS, config, () => {
         // G68: the escape marker at the exit, above the square.
         this.chip(EXIT.x, EXIT.y - 32, `-${enemy.getEscapeDamage()}`, ENEMY);
+        // G86: the escape cue, at the moment the enemy leaves (G61).
+        this.sound.play('escape', { volume: AUDIO.escape.volume });
         this.spawner?.enemyExited(enemy);
       });
       return enemy;
@@ -156,6 +163,8 @@ export default class GameScene extends Phaser.Scene {
     // G65, G68: the end screen on the terminal statuses, the cleared banner.
     manager.on(STATUS_CHANGED, this.onStatusChanged);
     manager.on(WAVE_COMPLETED, this.onWaveCompleted);
+    // G86: the wave-start stinger (G33) — emitted by startWave().
+    manager.on(WAVE_STARTED, this.onWaveStarted);
     // G81: the new-enemy banner, once per type per run (never the basic).
     manager.on(ENEMY_TYPE_FIRST_SPAWNED, this.onEnemyTypeFirstSpawned);
     // Phaser never calls shutdown() by itself, and the next run reuses this instance.
@@ -176,9 +185,13 @@ export default class GameScene extends Phaser.Scene {
     for (const fire of this.combat.tick(delta, this.towerViews(), spawner.activeEnemies)) {
       // G83: the firing tower plays its one-shot attack animation (fire/recoil).
       this.towers.get(fire.id)?.playAttack();
+      // G86: the fire cue, at the moment of the shot (G49).
+      this.sound.play('fire', { volume: AUDIO.fire.volume });
       this.projectiles.push(
         new Projectile(this, fire.x, fire.y, fire.projectileSpeed, fire.target, () => {
           const blocked = this.combat.resolveImpact(fire, fire.target);
+          // G86: the impact cue, at the moment the hit lands (G51).
+          this.sound.play('impact', { volume: AUDIO.impact.volume });
           if (blocked) {
             // G79: the blocked-hit marker at the impact point — "Blocked" in
             // the chip's surface (G68), the word carrying the meaning (V3).
@@ -200,11 +213,15 @@ export default class GameScene extends Phaser.Scene {
     for (const enemy of this.combat.drainDefeated()) {
       const position = enemy.getPosition();
       spawner.enemyDefeated(enemy);
+      // G86: the defeat cue, at the moment of the death (G52).
+      this.sound.play('defeat', { volume: AUDIO.defeat.volume });
       this.defeatExplosion(position.x, position.y);
       // G68: the bounty marker at the death position.
       this.chip(position.x, position.y, `+${enemy.getReward()}`, ACCENT);
       enemy.destroy();
     }
+    // G88: the shared walking cue — one loop while any enemy is on the path.
+    this.syncWalkingCue();
   }
 
   // A5/A6: drop every listener and live object the scene created. The panel
@@ -218,6 +235,9 @@ export default class GameScene extends Phaser.Scene {
     manager.off(STATUS_CHANGED, this.onStatusChanged);
     manager.off(WAVE_COMPLETED, this.onWaveCompleted);
     manager.off(ENEMY_TYPE_FIRST_SPAWNED, this.onEnemyTypeFirstSpawned);
+    manager.off(WAVE_STARTED, this.onWaveStarted);
+    // G88: no walking loop survives a restart.
+    this.stopWalkingCue();
     if (this.endScreen) {
       this.endScreen.destroy();
       this.endScreen = null;
@@ -309,6 +329,8 @@ export default class GameScene extends Phaser.Scene {
       );
       // G68: the cost marker at the placed tower.
       this.chip(payload.tower.x, payload.tower.y, `-${config.cost}`, UI_TEXT);
+      // G86: the place cue, on the purchase commit (G44, G46).
+      this.sound.play('place', { volume: AUDIO.place.volume });
     }
   };
 
@@ -327,6 +349,8 @@ export default class GameScene extends Phaser.Scene {
       const position = tower.getPosition();
       this.chip(position.x, position.y, `-${entry.cost}`, UI_TEXT);
     }
+    // G86: the upgrade cue, on the purchase commit (G71).
+    this.sound.play('upgrade', { volume: AUDIO.upgrade.volume });
   };
 
   // G42: the highlight + range circle apply to exactly one entity.
@@ -392,10 +416,17 @@ export default class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(MARKER_DEPTH + 1);
+    // G86: the wave-completed cue (G58).
+    this.sound.play('wave-end', { volume: AUDIO['wave-end'].volume });
     this.time.delayedCall(2000, () => {
       box.destroy();
       label.destroy();
     });
+  };
+
+  // G86: the wave-start stinger (G33) — emitted by GameStateManager.startWave.
+  private readonly onWaveStarted = (): void => {
+    this.sound.play('wave-start', { volume: AUDIO['wave-start'].volume });
   };
 
   // G81, mockup: the new-enemy banner under the HUD — the wave-cleared
@@ -424,8 +455,38 @@ export default class GameScene extends Phaser.Scene {
   // G65: the terminal statuses raise the end-screen overlay, once.
   private readonly onStatusChanged = (): void => {
     const status = (this.registry.get('gameState') as GameStateManager).state.status;
+    // G88: the walking cue resumes on play; pause and terminal stop it.
+    if (status === 'PLAYING') {
+      this.syncWalkingCue();
+    } else {
+      this.stopWalkingCue();
+    }
     if (!isTerminal(status) || this.endScreen) return;
     this.showEndScreen();
+    // G86: the terminal stinger — victory or game over (G63, G64), once.
+    const key = status === 'VICTORY' ? 'victory' : 'game-over';
+    this.sound.play(key, { volume: AUDIO[key].volume });
+  };
+
+  // G88: one shared walking loop (G86) — never one per enemy: it starts when
+  // the first enemy is on the path and stops when the last leaves (an exit or
+  // a defeat empties spawner.activeEnemies, G28, G52).
+  private readonly syncWalkingCue = (): void => {
+    const active = this.spawner?.activeEnemies.length ?? 0;
+    if (this.walkingSound === null && active > 0) {
+      const loop = this.sound.add('walking', { loop: true });
+      loop.setVolume(AUDIO.walking.volume);
+      loop.play();
+      this.walkingSound = loop;
+    } else if (this.walkingSound !== null && active === 0) {
+      this.stopWalkingCue();
+    }
+  };
+
+  // G88: stop the walking cue — on pause, a terminal status, or shutdown.
+  private readonly stopWalkingCue = (): void => {
+    this.walkingSound?.stop();
+    this.walkingSound = null;
   };
 
   // G65, mockup: the end screen — the dimmed canvas, the centered summary

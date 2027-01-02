@@ -47,6 +47,32 @@ export const ASSETS: Record<string, AssetEntry> = {
   'tower-icon': { file: 'assets/ui/tower-icon.png', width: 16, height: 16 },
 };
 
+// G85, A11, A13: the audio catalog — one entry per event, key = the event it
+// plays for (G86). The file is under public/assets/audio/ (V4); the volume is
+// data, read at the play site, never hardcoded (G85). Separate from ASSETS:
+// the image tests key off its exact shape.
+export interface AudioEntry {
+  file: string; // the file under public/assets/
+  volume: number; // 0 < v <= 1
+}
+
+// The rapid cues (fire, impact, defeat) and the shared walking loop are the
+// quietest (G88); the event stingers sit a touch above them.
+export const AUDIO: Record<string, AudioEntry> = {
+  fire: { file: 'assets/audio/fire.wav', volume: 0.35 },
+  impact: { file: 'assets/audio/impact.wav', volume: 0.35 },
+  defeat: { file: 'assets/audio/defeat.wav', volume: 0.4 },
+  walking: { file: 'assets/audio/walking.wav', volume: 0.25 },
+  place: { file: 'assets/audio/place.wav', volume: 0.7 },
+  upgrade: { file: 'assets/audio/upgrade.wav', volume: 0.7 },
+  escape: { file: 'assets/audio/escape.wav', volume: 0.6 },
+  'game-start': { file: 'assets/audio/game-start.wav', volume: 0.8 },
+  'wave-start': { file: 'assets/audio/wave-start.wav', volume: 0.6 },
+  'wave-end': { file: 'assets/audio/wave-end.wav', volume: 0.6 },
+  'game-over': { file: 'assets/audio/game-over.wav', volume: 0.8 },
+  victory: { file: 'assets/audio/victory.wav', volume: 0.8 },
+};
+
 export interface AssetAnimation {
   key: string; // the Phaser animation id
   frames: string[]; // catalog keys, in play order
