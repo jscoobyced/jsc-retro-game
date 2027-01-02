@@ -68,7 +68,7 @@ tests/
     enemies.test.ts           # G25, G76, G77: the roster's per-type values (four types: health, speed, size, reward, escape damage, armor), the damage-dealt function — raw minus armor floored at zero, a blocked hit dealing none
     constants.test.ts
     color.test.ts
-    assets.test.ts            # A11: the catalog's consistency — unique keys, every animation's frame keys in the catalog, frame sizes match V4
+    assets.test.ts            # A11: the asset catalog's consistency — unique keys one per file, the registered animations, every animation's frame keys in the catalog, the declared frame sizes, each file's real PNG dimensions (IHDR) matching the declaration; the audio catalog (G85, A11, A13) — unique keys, one file per entry under public/assets/audio/, each file's real WAV header (mono, 44.1 kHz, 16-bit PCM) matching that format, every volume in (0, 1]
     path.test.ts              # G7, G22, G23: length and position math including segment boundaries and the exit, band outline vs the mockup; G25, G30 config values
     wave-manager.test.ts      # G29–G31, G54–G58, G80, G81: the eight definitions' values and shape (wave 1 the former test wave, one introduction wave per new type, mixed waves after), per-group spawn timing (intervals, delays, start delay), no burst, no duplicate or premature start, completion only when resolved, the final wave → VICTORY, no start after a terminal state, first-spawn tracking — exactly one ENEMY_TYPE_FIRST_SPAWNED per type per run, none for the basic enemy
     placement.test.ts         # G36: Basic Tower config values; G40: validity per rule — valid terrain, off-field, path overlap, tower overlap, footprint boundaries, blocked area

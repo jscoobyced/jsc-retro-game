@@ -28,7 +28,7 @@ pnpm format       # fix the formatting
 
 Each change has a folder `docs/changes/<branch name>/` with its `intent.md`, `plan.md` and later its `review.md` and `ui-check.md`. Read only the folder for the current branch. The intent wins over the spec, and the spec wins over the plan.
 
-Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). The same goes for claims about tests, in the spec and the plan: open the test and find the assertion (and the viewport or state it names) before writing that something is tested. A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
+Update `docs/STATUS.md` when a piece of work finishes. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change. The spec lines a change updates must describe the code as written, not the plan's sketch — re-read the changed lines against the final code before committing (the mvp and placement Deploys both found doc claims the code didn't keep). The same goes for claims about tests, in the spec and the plan: open the test and find the assertion (and the viewport or state it names) before writing that something is tested. When a change adds or extends a test, grep the test file name across `docs/` and re-read every line that names it against the final test — a "What exists" or spec line whose scope is overstated or understated is a gap (seen at the polish-ui and sound Deploys). A new file goes in `docs/specs/architecture.md`, a new test in `docs/specs/testing.md`, and a new requirement takes the next free id.
 
 The owner of the branch makes the commits. Don't commit unless asked, and don't put commits in a plan.
 
@@ -40,6 +40,7 @@ The working tree holds the owner's uncommitted work. Git can't give it back.
 
 - To prove a test fails, break the code from your own copy of the file and put your copy back after. Never undo through git (`git checkout --`, `git restore`, `git stash`).
 - When committing, `git add` only the paths this change touched, never `-A` or `.` — the tree may hold the owner's untracked work from the next change, and a broad add sweeps it into the branch.
+- Walkthrough and throwaway scripts go in `/tmp/opencode`, never the working tree — the pre-commit hook lints whatever the tree holds, staged or not (seen at the polish-ui and sound Deploys).
 - Move, rename and delete files with `mv` and `rm`, not `git mv` or `git rm`.
 - Stop every server and background command you start before you end your turn, and check its ports are free. Stop it by its own process ID, never by a name. A dev server is a process tree (pnpm → sh → vite): killing the top PID can orphan the vite listener, so find the listener in the tree and stop it too. In this container `ss` can report a busy port as free — declare a port free only after a real request to it fails.
 - Don't read, edit or print `.env`. The owner writes it.
